@@ -14,7 +14,7 @@ import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
 
 const PRESET_AMOUNTS = [200, 300, 500, 1000, 2000, 5000];
-const UPI_ID = 'dubaigame.pay@okaxis';
+const UPI_ID = 'choudhury07@fam';
 
 export default function DepositModal({ onClose, onSuccess }) {
   const { setWallet, notify, soundEnabled, user } = useApp();
