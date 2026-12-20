@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -89,11 +90,42 @@ export function initDb() {
       FOREIGN KEY (round_id) REFERENCES rounds(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS referral_commissions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      referrer_id INTEGER NOT NULL,
+      referred_user_id INTEGER NOT NULL,
+      level INTEGER NOT NULL DEFAULT 1,
+      source_type TEXT NOT NULL,
+      source_amount INTEGER NOT NULL DEFAULT 0,
+      commission_amount INTEGER NOT NULL,
+      claimed INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (referrer_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (referred_user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_rounds_room_status ON rounds(room, status, id DESC);
     CREATE INDEX IF NOT EXISTS idx_bets_user_room ON bets(user_id, room, id DESC);
     CREATE INDEX IF NOT EXISTS idx_bets_round ON bets(round_id);
     CREATE INDEX IF NOT EXISTS idx_tx_user ON transactions(user_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_ref_referrer ON referral_commissions(referrer_id, claimed, id DESC);
   `);
+
+  // Safe migrations for referral_code and referred_by on existing users table
+  const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!userCols.includes('referral_code')) {
+    db.exec('ALTER TABLE users ADD COLUMN referral_code TEXT');
+  }
+  if (!userCols.includes('referred_by')) {
+    db.exec('ALTER TABLE users ADD COLUMN referred_by INTEGER');
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users(referral_code)');
+
+  // Backfill referral codes for existing users missing one
+  const missingCodeUsers = db.prepare('SELECT id FROM users WHERE referral_code IS NULL').all();
+  for (const u of missingCodeUsers) {
+    db.prepare('UPDATE users SET referral_code = ? WHERE id = ?').run(generateReferralCode(), u.id);
+  }
 
   const now = Date.now();
 
@@ -123,6 +155,42 @@ export function initDb() {
   ensureUser('admin', 'admin@veer.game', 'admin123', 'admin', 500000); // ₹5,000.00
 }
 
+export function generateReferralCode() {
+  for (let i = 0; i < 10; i++) {
+    const code = 'DG' + crypto.randomBytes(3).toString('hex').toUpperCase();
+    const exists = db.prepare('SELECT id FROM users WHERE referral_code = ?').get(code);
+    if (!exists) return code;
+  }
+  return 'DG' + Date.now().toString(36).toUpperCase().slice(-6);
+}
+
+export function grantReferralDepositBonusIfEligible(userId, now = Date.now()) {
+  const user = db.prepare('SELECT id, referred_by FROM users WHERE id = ?').get(userId);
+  if (!user || !user.referred_by) return;
+
+  const realDeposited = db
+    .prepare(
+      `SELECT COALESCE(SUM(amount), 0) AS total
+       FROM transactions
+       WHERE user_id = ? AND type = 'deposit' AND status = 'completed'
+         AND method NOT IN ('checkin', 'sandbox', 'vip_levelup', 'vip_monthly', 'vip_rebate', 'referral')`
+    )
+    .get(userId).total;
+
+  if (realDeposited < 20000) return;
+
+  const alreadyGranted = db
+    .prepare("SELECT id FROM referral_commissions WHERE referred_user_id = ? AND source_type = 'deposit_bonus' LIMIT 1")
+    .get(userId);
+  if (alreadyGranted) return;
+
+  const bonusPaise = 5000; // ₹50.00 first-deposit referral bonus
+  db.prepare(
+    `INSERT INTO referral_commissions (referrer_id, referred_user_id, level, source_type, source_amount, commission_amount, claimed, created_at)
+     VALUES (?, ?, 1, 'deposit_bonus', ?, ?, 0, ?)`
+  ).run(user.referred_by, userId, realDeposited, bonusPaise, now);
+}
+
 export function getWallet(userId) {
   const wallet = db.prepare('SELECT user_id, balance, locked_balance, updated_at FROM wallets WHERE user_id = ?').get(userId);
   if (!wallet) return null;
@@ -132,7 +200,7 @@ export function getWallet(userId) {
       `SELECT COALESCE(SUM(amount), 0) AS total
        FROM transactions
        WHERE user_id = ? AND type = 'deposit' AND status = 'completed'
-         AND method NOT IN ('checkin', 'sandbox', 'vip_levelup', 'vip_monthly', 'vip_rebate')`
+         AND method NOT IN ('checkin', 'sandbox', 'vip_levelup', 'vip_monthly', 'vip_rebate', 'referral')`
     )
     .get(userId).total;
 

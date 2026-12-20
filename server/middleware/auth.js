@@ -16,7 +16,7 @@ export function requireAuth(req, res, next) {
 
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const user = db.prepare('SELECT id, username, contact, role FROM users WHERE id = ?').get(payload.id);
+    const user = db.prepare('SELECT id, username, contact, role, referral_code FROM users WHERE id = ?').get(payload.id);
     if (!user) return res.status(401).json({ error: 'User not found' });
     req.user = user;
     next();

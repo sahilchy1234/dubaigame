@@ -1,6 +1,6 @@
 import React from 'react';
 import { Clock, ArrowRight } from 'lucide-react';
-import { RiVipCrownFill } from '@remixicon/react';
+import { RiVipCrownFill, RiTeamFill } from '@remixicon/react';
 import { useApp } from '../context/AppContext';
 import { formatRupees } from '../utils/api';
 import { playTone } from '../utils/sound';
@@ -142,6 +142,27 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
           </div>
         </div>
         <ArrowRight className="relative z-10 h-4 w-4 text-amber-300" />
+      </button>
+
+      {/* Refer & Earn Banner */}
+      <button
+        type="button"
+        onClick={() => {
+          playTone('click', soundEnabled);
+          onNavigate('referral');
+        }}
+        className="flex w-full items-center justify-between rounded-xl bg-[#1b1d22] p-3.5 text-left hover:bg-[#22252c] transition"
+      >
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
+            <RiTeamFill className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-xs font-extrabold text-white">Refer &amp; Earn Agent Program</p>
+            <p className="text-[11px] text-gray-400">Get ₹50 per invite + 1.0% lifetime bet commission</p>
+          </div>
+        </div>
+        <ArrowRight className="h-4 w-4 text-emerald-400" />
       </button>
 
       {/* Clean Winners List */}

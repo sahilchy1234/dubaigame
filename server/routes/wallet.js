@@ -530,4 +530,115 @@ router.post('/withdraw', (req, res) => {
   }
 });
 
+function buildReferralSnapshot(uid) {
+  const userRow = db.prepare('SELECT id, referral_code FROM users WHERE id = ?').get(uid);
+  const todayStart = getTodayStartTs();
+
+  const l1Users = db
+    .prepare(
+      `SELECT u.id, u.username, u.created_at,
+        COALESCE((SELECT SUM(amount) FROM transactions WHERE user_id = u.id AND type = 'bet'), 0) AS total_wagered,
+        COALESCE((SELECT SUM(amount) FROM transactions WHERE user_id = u.id AND type = 'deposit' AND status = 'completed' AND method NOT IN ('checkin','sandbox','vip_levelup','vip_monthly','vip_rebate','referral')), 0) AS real_deposited
+       FROM users u
+       WHERE u.referred_by = ?
+       ORDER BY u.id DESC`
+    )
+    .all(uid);
+
+  const l2Count = db
+    .prepare(
+      `SELECT COUNT(*) AS cnt FROM users WHERE referred_by IN (SELECT id FROM users WHERE referred_by = ?)`
+    )
+    .get(uid).cnt;
+
+  const commAgg = db
+    .prepare(
+      `SELECT
+        COALESCE(SUM(commission_amount), 0) AS total_earned,
+        COALESCE(SUM(CASE WHEN claimed = 1 THEN commission_amount ELSE 0 END), 0) AS total_claimed,
+        COALESCE(SUM(CASE WHEN claimed = 0 THEN commission_amount ELSE 0 END), 0) AS claimable,
+        COALESCE(SUM(CASE WHEN created_at >= ? THEN commission_amount ELSE 0 END), 0) AS today_earned
+       FROM referral_commissions WHERE referrer_id = ?`
+    )
+    .get(todayStart, uid);
+
+  const recentCommissions = db
+    .prepare(
+      `SELECT rc.*, u.username AS from_username
+       FROM referral_commissions rc
+       JOIN users u ON rc.referred_user_id = u.id
+       WHERE rc.referrer_id = ?
+       ORDER BY rc.id DESC LIMIT 30`
+    )
+    .all(uid);
+
+  const qualifiedDepositors = l1Users.filter((u) => u.real_deposited >= 20000).length;
+  const teamWageredPaise = l1Users.reduce((sum, u) => sum + u.total_wagered, 0);
+
+  return {
+    referralCode: userRow?.referral_code || '',
+    totalInvitedL1: l1Users.length,
+    totalInvitedL2: l2Count,
+    qualifiedDepositors,
+    teamWageredPaise,
+    totalEarnedPaise: commAgg.total_earned,
+    claimedPaise: commAgg.total_claimed,
+    claimablePaise: commAgg.claimable,
+    todayEarnedPaise: commAgg.today_earned,
+    invitedUsers: l1Users.map((u) => ({
+      id: u.id,
+      username: u.username,
+      created_at: u.created_at,
+      total_wagered: u.total_wagered,
+      qualified: u.real_deposited >= 20000,
+    })),
+    recentCommissions,
+  };
+}
+
+router.get('/referral', (req, res) => {
+  res.json({ referral: buildReferralSnapshot(req.user.id) });
+});
+
+router.post('/referral/claim', (req, res) => {
+  const uid = req.user.id;
+  const now = Date.now();
+
+  try {
+    const result = runAtomic(() => {
+      const claimable = db
+        .prepare('SELECT COALESCE(SUM(commission_amount), 0) AS total FROM referral_commissions WHERE referrer_id = ? AND claimed = 0')
+        .get(uid).total;
+
+      if (claimable < 100) {
+        throw new Error('BELOW_MIN');
+      }
+
+      db.prepare('UPDATE referral_commissions SET claimed = 1 WHERE referrer_id = ? AND claimed = 0').run(uid);
+      db.prepare('UPDATE wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?').run(
+        claimable,
+        now,
+        uid
+      );
+      db.prepare(
+        `INSERT INTO transactions (user_id, type, amount, status, method, reference_id, note, created_at, updated_at)
+         VALUES (?, 'deposit', ?, 'completed', 'referral', ?, 'Claimed referral & agent commissions', ?, ?)`
+      ).run(uid, claimable, `REF-${uid}-${now}`, now, now);
+
+      return {
+        wallet: getWallet(uid),
+        claimedPaise: claimable,
+        referral: buildReferralSnapshot(uid),
+      };
+    });
+
+    res.json(result);
+  } catch (err) {
+    if (err.message === 'BELOW_MIN') {
+      return res.status(400).json({ error: 'Minimum ₹1.00 commission required to claim' });
+    }
+    throw err;
+  }
+});
+
 export default router;

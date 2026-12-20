@@ -31,6 +31,7 @@ import ActivityPage from './pages/ActivityPage';
 import WalletPage from './pages/WalletPage';
 import ProfilePage from './pages/ProfilePage';
 import AdminPage from './pages/AdminPage';
+import ReferralPage from './pages/ReferralPage';
 
 const NAV_ITEMS = [
   { key: 'home', label: 'Home', icon: RiHome5Fill },
@@ -58,6 +59,11 @@ function GameShell() {
   const [page, setPage] = useState('game');
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref');
+    if (ref && ref.trim()) {
+      localStorage.setItem('dubaigame_ref', ref.trim().toUpperCase());
+    }
     const onPopState = () => {
       setIsAdminRoute(window.location.pathname.startsWith('/admin'));
     };
@@ -356,6 +362,8 @@ function GameShell() {
             />
           )}
 
+          {page === 'referral' && <ReferralPage onOpenAuth={() => setShowAuth(true)} />}
+
           {page === 'profile' && (
             <ProfilePage
               onOpenAuth={() => setShowAuth(true)}
@@ -363,6 +371,7 @@ function GameShell() {
               onOpenDeposit={() => requireLoginThen(() => setShowDeposit(true))}
               onOpenWithdraw={() => requireLoginThen(() => setShowWithdraw(true))}
               onOpenAdmin={openAdminPage}
+              onOpenReferral={() => setPage('referral')}
             />
           )}
         </main>

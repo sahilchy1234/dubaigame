@@ -9,6 +9,7 @@ export default function AuthModal({ onClose }) {
   const [username, setUsername] = useState('');
   const [contact, setContact] = useState('');
   const [password, setPassword] = useState('');
+  const [referralCode, setReferralCode] = useState(() => localStorage.getItem('dubaigame_ref') || '');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -19,8 +20,9 @@ export default function AuthModal({ onClose }) {
       const body =
         mode === 'login'
           ? { identifier: username, password }
-          : { username, contact, password };
+          : { username, contact, password, referralCode: referralCode.trim() || undefined };
       const data = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(body) });
+      if (mode === 'register') localStorage.removeItem('dubaigame_ref');
       loginSuccess(data);
       notify(`Welcome, ${data.user.username}!`, 'success');
       onClose();
@@ -71,6 +73,15 @@ export default function AuthModal({ onClose }) {
               placeholder="Password (min 6 chars)"
               className="w-full rounded-lg bg-[#121316] px-3 py-2.5 text-xs text-white outline-none"
             />
+            {mode === 'register' && (
+              <input
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                placeholder="Invite / Referral Code (Optional)"
+                className="w-full rounded-lg bg-[#121316] px-3 py-2.5 text-xs font-mono text-amber-300 outline-none"
+              />
+            )}
             <button
               type="submit"
               disabled={loading}
@@ -82,6 +93,15 @@ export default function AuthModal({ onClose }) {
 
           <p className="text-center text-xs text-gray-400">
             {mode === 'login' ? "Don't have an account? " : 'Already registered? '}
+            {mode === 'register' && (
+              <input
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                placeholder="Invite / Referral Code (Optional)"
+                className="w-full rounded-lg bg-[#121316] px-3 py-2.5 text-xs font-mono text-amber-300 outline-none"
+              />
+            )}
             <button
               type="button"
               onClick={() => setMode(mode === 'login' ? 'register' : 'login')}

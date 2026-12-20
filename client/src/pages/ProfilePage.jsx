@@ -9,11 +9,12 @@ import {
   RiArrowDownCircleFill,
   RiArrowUpCircleFill,
   RiWallet3Fill,
+  RiTeamFill,
 } from '@remixicon/react';
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 
-export default function ProfilePage({ onOpenAuth, onOpenHowToPlay, onOpenDeposit, onOpenWithdraw, onOpenAdmin }) {
+export default function ProfilePage({ onOpenAuth, onOpenHowToPlay, onOpenDeposit, onOpenWithdraw, onOpenAdmin, onOpenReferral }) {
   const { user, wallet, logout, soundEnabled, setSoundEnabled } = useApp();
   const [stats, setStats] = useState(null);
 
@@ -129,6 +130,19 @@ export default function ProfilePage({ onOpenAuth, onOpenHowToPlay, onOpenDeposit
 
       {/* Clean Settings List */}
       <div className="rounded-xl bg-[#1b1d22] divide-y divide-[#262930]">
+        {onOpenReferral && (
+          <button
+            type="button"
+            onClick={onOpenReferral}
+            className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-bold text-emerald-400"
+          >
+            <span className="flex items-center gap-3">
+              <RiTeamFill className="h-4 w-4" />
+              Refer &amp; Earn (₹50 + 1% Commission)
+            </span>
+            <RiArrowRightSLine className="h-4 w-4" />
+          </button>
+        )}
         {user.role === 'admin' && onOpenAdmin && (
           <button
             type="button"

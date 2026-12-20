@@ -1,12 +1,12 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
-import db, { getWallet, runAtomic } from '../db.js';
+import db, { generateReferralCode, getWallet, runAtomic } from '../db.js';
 import { requireAuth, signToken } from '../middleware/auth.js';
 
 const router = express.Router();
 
 router.post('/register', (req, res) => {
-  const { username, contact, password } = req.body || {};
+  const { username, contact, password, referralCode } = req.body || {};
   if (!username || !contact || !password) {
     return res.status(400).json({ error: 'Username, contact, and password are required' });
   }
@@ -26,14 +26,26 @@ router.post('/register', (req, res) => {
     return res.status(409).json({ error: 'Username or contact already registered' });
   }
 
+  let referredBy = null;
+  if (referralCode && String(referralCode).trim()) {
+    const cleanRef = String(referralCode).trim().toUpperCase();
+    const referrer = db.prepare('SELECT id FROM users WHERE referral_code = ?').get(cleanRef);
+    if (referrer) {
+      referredBy = referrer.id;
+    }
+  }
+
   const now = Date.now();
   const hash = bcrypt.hashSync(String(password), 10);
   const bonusPaise = 1000; // ₹10.00 welcome bonus for new signups (playable after ₹200 deposit)
+  const myReferralCode = generateReferralCode();
 
   const user = runAtomic(() => {
     const info = db
-      .prepare('INSERT INTO users (username, contact, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(cleanUsername, cleanContact, hash, 'user', now);
+      .prepare(
+        'INSERT INTO users (username, contact, password_hash, role, referral_code, referred_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      )
+      .run(cleanUsername, cleanContact, hash, 'user', myReferralCode, referredBy, now);
     const userId = info.lastInsertRowid;
     db.prepare('INSERT INTO wallets (user_id, balance, locked_balance, updated_at) VALUES (?, ?, 0, ?)').run(
       userId,
@@ -45,7 +57,7 @@ router.post('/register', (req, res) => {
        VALUES (?, 'deposit', ?, 'completed', 'sandbox', ?, 'Signup welcome bonus', ?, ?)`
     ).run(userId, bonusPaise, `BONUS-${userId}`, now, now);
 
-    return { id: userId, username: cleanUsername, contact: cleanContact, role: 'user' };
+    return { id: userId, username: cleanUsername, contact: cleanContact, role: 'user', referral_code: myReferralCode };
   });
 
   const token = signToken(user);
@@ -63,7 +75,13 @@ router.post('/login', (req, res) => {
     return res.status(401).json({ error: 'Invalid credentials' });
   }
 
-  const user = { id: row.id, username: row.username, contact: row.contact, role: row.role };
+  const user = {
+    id: row.id,
+    username: row.username,
+    contact: row.contact,
+    role: row.role,
+    referral_code: row.referral_code,
+  };
   const token = signToken(user);
   res.json({ token, user, wallet: getWallet(user.id) });
 });

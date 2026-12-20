@@ -1,5 +1,5 @@
 import express from 'express';
-import db, { runAtomic } from '../db.js';
+import db, { grantReferralDepositBonusIfEligible, runAtomic } from '../db.js';
 import { ROOMS, calculatePayout } from '../gameEngine.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
@@ -185,6 +185,10 @@ export function createAdminRouter(engine) {
           now
         );
 
+        if (action === 'credit') {
+          grantReferralDepositBonusIfEligible(target.id, now);
+        }
+
         return db.prepare('SELECT * FROM wallets WHERE user_id = ?').get(target.id);
       });
 
@@ -235,6 +239,9 @@ export function createAdminRouter(engine) {
         }
 
         db.prepare("UPDATE transactions SET status = 'completed', updated_at = ? WHERE id = ?").run(now, txId);
+        if (tx.type === 'deposit') {
+          grantReferralDepositBonusIfEligible(tx.user_id, now);
+        }
         return db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
       });
 
