@@ -1,0 +1,278 @@
+import express from 'express';
+import db, { runAtomic } from '../db.js';
+import { ROOMS, calculatePayout } from '../gameEngine.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
+
+export function createAdminRouter(engine) {
+  const router = express.Router();
+
+  router.use(requireAuth, requireAdmin);
+
+  router.get('/overview', (req, res) => {
+    const room = ROOMS[req.query.room] ? req.query.room : '30s';
+    const snapshot = engine.getSnapshot()[room];
+    const nextResult = engine.ensureScheduledResult(room);
+
+    // Current round bets
+    const roundBets = snapshot
+      ? db
+          .prepare(
+            `SELECT b.*, u.username
+             FROM bets b
+             JOIN users u ON b.user_id = u.id
+             WHERE b.round_id = ?
+             ORDER BY b.id DESC`
+          )
+          .all(snapshot.roundId)
+      : [];
+
+    const exposure = {
+      totalBets: roundBets.length,
+      totalStaked: 0,
+      projectedPayout: 0,
+      projectedNet: 0,
+      colors: { green: 0, violet: 0, red: 0 },
+      sizes: { big: 0, small: 0 },
+      numbers: Array.from({ length: 10 }, () => 0),
+    };
+
+    for (const b of roundBets) {
+      exposure.totalStaked += b.total_amount;
+      if (b.bet_type === 'color' && exposure.colors[b.bet_value] !== undefined) {
+        exposure.colors[b.bet_value] += b.total_amount;
+      } else if (b.bet_type === 'size' && exposure.sizes[b.bet_value] !== undefined) {
+        exposure.sizes[b.bet_value] += b.total_amount;
+      } else if (b.bet_type === 'number') {
+        const idx = Number(b.bet_value);
+        if (idx >= 0 && idx <= 9) exposure.numbers[idx] += b.total_amount;
+      }
+
+      if (nextResult) {
+        exposure.projectedPayout += calculatePayout(
+          b.bet_type,
+          b.bet_value,
+          b.total_amount,
+          nextResult.number
+        );
+      }
+    }
+    exposure.projectedNet = exposure.totalStaked - exposure.projectedPayout;
+
+    // Platform-wide stats
+    const totalUsers = db.prepare('SELECT COUNT(*) AS cnt FROM users').get().cnt;
+    const txAgg = db
+      .prepare(
+        `SELECT
+          COALESCE(SUM(CASE WHEN type = 'deposit' AND status = 'completed' AND method != 'sandbox' AND method != 'checkin' AND method NOT LIKE 'vip_%' THEN amount ELSE 0 END), 0) AS real_deposited,
+          COALESCE(SUM(CASE WHEN type = 'deposit' AND status = 'completed' THEN amount ELSE 0 END), 0) AS total_deposited,
+          COALESCE(SUM(CASE WHEN type = 'withdraw' AND status = 'completed' THEN amount ELSE 0 END), 0) AS total_withdrawn,
+          COALESCE(SUM(CASE WHEN type = 'bet' THEN amount ELSE 0 END), 0) AS total_wagered,
+          COALESCE(SUM(CASE WHEN type = 'win' THEN amount ELSE 0 END), 0) AS total_won,
+          COALESCE(SUM(CASE WHEN type IN ('deposit', 'withdraw') AND status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_requests
+         FROM transactions`
+      )
+      .get();
+
+    const activeBetsAllRooms = db
+      .prepare("SELECT COUNT(*) AS cnt, COALESCE(SUM(total_amount), 0) AS staked FROM bets WHERE status = 'pending'")
+      .get();
+
+    const pendingTransactions = db
+      .prepare(
+        `SELECT t.*, u.username, u.contact
+         FROM transactions t
+         JOIN users u ON t.user_id = u.id
+         WHERE t.type IN ('deposit', 'withdraw')
+         ORDER BY CASE WHEN t.status = 'pending' THEN 0 ELSE 1 END, t.id DESC
+         LIMIT 40`
+      )
+      .all();
+
+    const usersList = db
+      .prepare(
+        `SELECT u.id, u.username, u.contact, u.role, w.balance, w.locked_balance
+         FROM users u
+         JOIN wallets w ON u.id = w.user_id
+         ORDER BY u.id ASC`
+      )
+      .all();
+
+    res.json({
+      room,
+      snapshot,
+      nextResult,
+      exposure,
+      roundBets,
+      users: usersList,
+      platformStats: {
+        totalUsers,
+        totalDeposited: txAgg.total_deposited,
+        totalWithdrawn: txAgg.total_withdrawn,
+        totalWagered: txAgg.total_wagered,
+        totalWon: txAgg.total_won,
+        houseProfit: txAgg.total_wagered - txAgg.total_won,
+        pendingRequests: txAgg.pending_requests,
+        activeBetsCount: activeBetsAllRooms.cnt,
+        activeBetsStaked: activeBetsAllRooms.staked,
+      },
+      pendingTransactions,
+    });
+  });
+
+  router.post('/next-result', (req, res) => {
+    const { room = '30s', number, randomize = false } = req.body || {};
+    if (!ROOMS[room]) {
+      return res.status(400).json({ error: 'Invalid room' });
+    }
+
+    const updated = randomize
+      ? engine.randomizeNextResult(room)
+      : engine.setNextResult(room, number);
+
+    if (!updated) {
+      return res.status(400).json({ error: 'Number must be an integer from 0 to 9' });
+    }
+
+    res.json({ room, nextResult: updated });
+  });
+
+  router.post('/wallet-adjust', (req, res) => {
+    const { username, action, amountInRupees, note } = req.body || {};
+    const rupees = Number(amountInRupees);
+    if (!username || !['credit', 'debit'].includes(action)) {
+      return res.status(400).json({ error: 'Username and valid action (credit/debit) are required' });
+    }
+    if (!Number.isFinite(rupees) || rupees < 1 || rupees > 1000000) {
+      return res.status(400).json({ error: 'Amount must be between ₹1 and ₹10,00,000' });
+    }
+
+    const cleanUser = String(username).trim().toLowerCase();
+    const target = db.prepare('SELECT id, username FROM users WHERE username = ?').get(cleanUser);
+    if (!target) {
+      return res.status(404).json({ error: 'Player not found' });
+    }
+
+    const amountPaise = Math.round(rupees * 100);
+    const now = Date.now();
+    const txType = action === 'credit' ? 'deposit' : 'withdraw';
+    const ref = `ADM-${action.toUpperCase()}-${now}`;
+
+    try {
+      const updatedWallet = runAtomic(() => {
+        const wallet = db.prepare('SELECT balance FROM wallets WHERE user_id = ?').get(target.id);
+        if (!wallet) throw new Error('WALLET_MISSING');
+        if (action === 'debit' && wallet.balance < amountPaise) {
+          throw new Error('INSUFFICIENT_BALANCE');
+        }
+
+        const delta = action === 'credit' ? amountPaise : -amountPaise;
+        db.prepare('UPDATE wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?').run(
+          delta,
+          now,
+          target.id
+        );
+
+        db.prepare(
+          `INSERT INTO transactions (user_id, type, amount, status, method, reference_id, note, created_at, updated_at)
+           VALUES (?, ?, ?, 'completed', 'admin', ?, ?, ?, ?)`
+        ).run(
+          target.id,
+          txType,
+          amountPaise,
+          ref,
+          note ? String(note).trim() : `Admin ${action} by @${req.user.username}`,
+          now,
+          now
+        );
+
+        return db.prepare('SELECT * FROM wallets WHERE user_id = ?').get(target.id);
+      });
+
+      res.json({ username: target.username, wallet: updatedWallet });
+    } catch (err) {
+      if (err.message === 'INSUFFICIENT_BALANCE') {
+        return res.status(400).json({ error: 'Player has insufficient balance for this debit' });
+      }
+      throw err;
+    }
+  });
+
+  router.get('/pending', (req, res) => {
+    const rows = db
+      .prepare(
+        `SELECT t.*, u.username, u.contact
+         FROM transactions t
+         JOIN users u ON t.user_id = u.id
+         WHERE t.type IN ('deposit', 'withdraw')
+         ORDER BY CASE WHEN t.status = 'pending' THEN 0 ELSE 1 END, t.id DESC
+         LIMIT 60`
+      )
+      .all();
+
+    res.json({ transactions: rows });
+  });
+
+  router.post('/transactions/:id/approve', (req, res) => {
+    const txId = Number(req.params.id);
+    const now = Date.now();
+
+    try {
+      const updated = runAtomic(() => {
+        const tx = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
+        if (!tx) throw new Error('NOT_FOUND');
+        if (tx.status !== 'pending') throw new Error('ALREADY_PROCESSED');
+
+        if (tx.type === 'deposit') {
+          db.prepare('UPDATE wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?').run(
+            tx.amount,
+            now,
+            tx.user_id
+          );
+        } else if (tx.type === 'withdraw') {
+          db.prepare(
+            'UPDATE wallets SET locked_balance = MAX(0, locked_balance - ?), updated_at = ? WHERE user_id = ?'
+          ).run(tx.amount, now, tx.user_id);
+        }
+
+        db.prepare("UPDATE transactions SET status = 'completed', updated_at = ? WHERE id = ?").run(now, txId);
+        return db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
+      });
+
+      res.json({ transaction: updated });
+    } catch (err) {
+      if (err.message === 'NOT_FOUND') return res.status(404).json({ error: 'Transaction not found' });
+      if (err.message === 'ALREADY_PROCESSED') return res.status(400).json({ error: 'Transaction already processed' });
+      throw err;
+    }
+  });
+
+  router.post('/transactions/:id/reject', (req, res) => {
+    const txId = Number(req.params.id);
+    const now = Date.now();
+
+    try {
+      const updated = runAtomic(() => {
+        const tx = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
+        if (!tx) throw new Error('NOT_FOUND');
+        if (tx.status !== 'pending') throw new Error('ALREADY_PROCESSED');
+
+        if (tx.type === 'withdraw') {
+          db.prepare(
+            'UPDATE wallets SET balance = balance + ?, locked_balance = MAX(0, locked_balance - ?), updated_at = ? WHERE user_id = ?'
+          ).run(tx.amount, tx.amount, now, tx.user_id);
+        }
+
+        db.prepare("UPDATE transactions SET status = 'rejected', updated_at = ? WHERE id = ?").run(now, txId);
+        return db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
+      });
+
+      res.json({ transaction: updated });
+    } catch (err) {
+      if (err.message === 'NOT_FOUND') return res.status(404).json({ error: 'Transaction not found' });
+      if (err.message === 'ALREADY_PROCESSED') return res.status(400).json({ error: 'Transaction already processed' });
+      throw err;
+    }
+  });
+
+  return router;
+}

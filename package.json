@@ -1,0 +1,9 @@
+{
+  "name": "dubaigame-fullstack",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix server install && npm --prefix client install --legacy-peer-deps && npm --prefix client run build",
+    "start": "node server/index.js"
+  }
+}

@@ -1,0 +1,634 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  RiShieldCheckFill,
+  RiShuffleLine,
+  RiRefreshLine,
+  RiCheckboxCircleFill,
+  RiCloseCircleFill,
+  RiTimeFill,
+  RiUser3Fill,
+  RiBarChartBoxFill,
+  RiCoinsFill,
+  RiArrowLeftLine,
+  RiLogoutBoxRLine,
+} from '@remixicon/react';
+import NumberBall from '../components/NumberBall';
+import { apiFetch, formatRupees } from '../utils/api';
+import { useApp } from '../context/AppContext';
+import { playTone } from '../utils/sound';
+
+const ROOM_KEYS = ['30s', '1m', '3m', '5m'];
+
+export default function AdminPage({ onOpenAuth, onBackToGame }) {
+  const { user, logout, rooms, notify, refreshWallet, soundEnabled, lastSettled } = useApp();
+  const [adminRoom, setAdminRoom] = useState('30s');
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [txFilter, setTxFilter] = useState('pending'); // 'all' | 'pending' | 'deposit' | 'withdraw' | 'completed' | 'rejected'
+  const [adjustUser, setAdjustUser] = useState('');
+  const [adjustAction, setAdjustAction] = useState('credit');
+  const [adjustAmount, setAdjustAmount] = useState(500);
+  const [adjustNote, setAdjustNote] = useState('');
+
+  const loadOverview = useCallback(async () => {
+    if (!user || user.role !== 'admin') return;
+    try {
+      const res = await apiFetch(`/api/admin/overview?room=${adminRoom}`);
+      setData(res);
+    } catch {
+      // ignore transient
+    }
+  }, [user, adminRoom]);
+
+  useEffect(() => {
+    loadOverview();
+    const id = setInterval(loadOverview, 3000);
+    return () => clearInterval(id);
+  }, [loadOverview]);
+
+  useEffect(() => {
+    if (lastSettled && lastSettled.room === adminRoom) {
+      loadOverview();
+    }
+  }, [lastSettled, adminRoom, loadOverview]);
+
+  const handleSetResult = async (num, randomize = false) => {
+    setBusy(true);
+    try {
+      await apiFetch('/api/admin/next-result', {
+        method: 'POST',
+        body: JSON.stringify({ room: adminRoom, number: num, randomize }),
+      });
+      playTone('click', soundEnabled);
+      notify(
+        randomize ? `Randomized ${adminRoom} next result` : `Next ${adminRoom} result set to #${num}`,
+        'success'
+      );
+      await loadOverview();
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleTxAction = async (id, action) => {
+    try {
+      await apiFetch(`/api/admin/transactions/${id}/${action}`, { method: 'POST' });
+      notify(`Transaction ${action}d`, 'success');
+      loadOverview();
+      refreshWallet();
+    } catch (err) {
+      notify(err.message, 'error');
+    }
+  };
+
+  const handleWalletAdjust = async (e) => {
+    e.preventDefault();
+    const targetUser = adjustUser || data?.users?.[0]?.username;
+    if (!targetUser) return;
+    setBusy(true);
+    try {
+      await apiFetch('/api/admin/wallet-adjust', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: targetUser,
+          action: adjustAction,
+          amountInRupees: Number(adjustAmount),
+          note: adjustNote,
+        }),
+      });
+      playTone('click', soundEnabled);
+      notify(
+        `${adjustAction === 'credit' ? 'Credited' : 'Debited'} ₹${Number(adjustAmount)} for @${targetUser}`,
+        'success'
+      );
+      setAdjustNote('');
+      await loadOverview();
+      refreshWallet();
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const liveTick = rooms[adminRoom] || data?.snapshot || { remaining: 0, periodId: '---', status: 'open' };
+  const mins = String(Math.floor((liveTick.remaining || 0) / 60)).padStart(2, '0');
+  const secs = String((liveTick.remaining || 0) % 60).padStart(2, '0');
+  const nextRes = data?.nextResult;
+  const exposure = data?.exposure;
+  const stats = data?.platformStats;
+  const allDwTxs = data?.pendingTransactions || [];
+  const pendingCount = allDwTxs.filter((t) => t.status === 'pending').length;
+  const filteredDwTxs = allDwTxs.filter((t) => {
+    if (txFilter === 'all') return true;
+    if (txFilter === 'pending' || txFilter === 'completed' || txFilter === 'rejected') {
+      return t.status === txFilter;
+    }
+    return t.type === txFilter;
+  });
+  const usersList = data?.users || [];
+
+  return (
+    <div className="min-h-screen bg-[#0c0d10] text-white">
+      {/* Dedicated Standalone Admin Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-[#262930] bg-[#16181d]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onBackToGame}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#262930] px-3 py-1.5 text-xs font-bold text-gray-200 hover:text-white"
+            >
+              <RiArrowLeftLine className="h-4 w-4" />
+              <span>Back to Game</span>
+            </button>
+            <div className="flex items-center gap-2">
+              <RiShieldCheckFill className="h-5 w-5 text-purple-400" />
+              <span className="text-sm font-black tracking-wide">
+                Dubai<span className="text-emerald-400">.Game</span>{' '}
+                <span className="text-purple-400 font-bold">Admin</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {user?.role === 'admin' && (
+              <>
+                <button
+                  type="button"
+                  onClick={loadOverview}
+                  className="rounded-lg bg-[#262930] p-2 text-gray-300 hover:text-white"
+                  title="Refresh"
+                >
+                  <RiRefreshLine className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="inline-flex items-center gap-1 rounded-lg bg-red-500/15 px-3 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/25"
+                >
+                  <RiLogoutBoxRLine className="h-4 w-4" />
+                  <span>Logout</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl p-4 space-y-4">
+        {!user || user.role !== 'admin' ? (
+          <div className="mx-auto mt-12 max-w-md rounded-xl bg-[#1b1d22] p-8 text-center space-y-3">
+            <RiShieldCheckFill className="mx-auto h-12 w-12 text-purple-400" />
+            <h1 className="text-lg font-extrabold text-white">Dubai.Game Admin Panel</h1>
+            <p className="text-xs text-gray-400">
+              Sign in with an Admin account to view live round results, bet exposure, and approvals.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="rounded-lg bg-purple-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-purple-500"
+            >
+              Sign In as Admin
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Platform KPI Strip */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="rounded-xl bg-[#1b1d22] p-4">
+                <p className="flex items-center gap-1.5 text-xs text-gray-400">
+                  <RiCoinsFill className="h-4 w-4 text-emerald-400" /> House Net Profit
+                </p>
+                <p
+                  className={`mt-1.5 text-xl font-black tabular-nums ${
+                    (stats?.houseProfit || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'
+                  }`}
+                >
+                  {formatRupees(stats?.houseProfit || 0)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-gray-500 tabular-nums">
+                  Total Wagered: {formatRupees(stats?.totalWagered || 0)}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#1b1d22] p-4">
+                <p className="flex items-center gap-1.5 text-xs text-gray-400">
+                  <RiBarChartBoxFill className="h-4 w-4 text-amber-400" /> Active Bets (All Rooms)
+                </p>
+                <p className="mt-1.5 text-xl font-black text-white tabular-nums">
+                  {stats?.activeBetsCount || 0} bets
+                </p>
+                <p className="mt-0.5 text-[11px] text-amber-300 tabular-nums">
+                  Staked: {formatRupees(stats?.activeBetsStaked || 0)}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#1b1d22] p-4">
+                <p className="flex items-center gap-1.5 text-xs text-gray-400">
+                  <RiUser3Fill className="h-4 w-4 text-blue-400" /> Players &amp; Deposits
+                </p>
+                <p className="mt-1.5 text-xl font-black text-white tabular-nums">
+                  {stats?.totalUsers || 0} users
+                </p>
+                <p className="mt-0.5 text-[11px] text-gray-500 tabular-nums">
+                  Deposited: {formatRupees(stats?.totalDeposited || 0)}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#1b1d22] p-4">
+                <p className="flex items-center gap-1.5 text-xs text-gray-400">
+                  <RiTimeFill className="h-4 w-4 text-purple-400" /> Pending Approvals
+                </p>
+                <p className="mt-1.5 text-xl font-black text-amber-300 tabular-nums">
+                  {stats?.pendingRequests || 0} requests
+                </p>
+                <p className="mt-0.5 text-[11px] text-gray-500 tabular-nums">
+                  Withdrawn: {formatRupees(stats?.totalWithdrawn || 0)}
+                </p>
+              </div>
+            </div>
+
+            {/* All 4 Live Rooms Overview Switcher */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+              {ROOM_KEYS.map((rk) => {
+                const rState = rooms[rk] || { remaining: 0, status: 'open', periodId: '---' };
+                const rMin = String(Math.floor((rState.remaining || 0) / 60)).padStart(2, '0');
+                const rSec = String((rState.remaining || 0) % 60).padStart(2, '0');
+                const active = adminRoom === rk;
+                return (
+                  <button
+                    key={rk}
+                    type="button"
+                    onClick={() => setAdminRoom(rk)}
+                    className={`rounded-xl p-3 text-left transition ${
+                      active
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-[#1b1d22] text-gray-300 hover:bg-[#24272f]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold uppercase">WinGo {rk}</span>
+                      <span className="font-mono text-xs font-black tabular-nums">
+                        {rMin}:{rSec}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-mono text-[10px] opacity-75 tabular-nums">{rState.periodId}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Main 2-Column Admin Workspace */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Left Column: Next Result Control & Exposure */}
+              <div className="lg:col-span-5 space-y-4">
+                <div className="rounded-xl bg-[#1b1d22] p-4 space-y-3.5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-gray-400">
+                        Active Round • WinGo {adminRoom}
+                      </p>
+                      <p className="font-mono text-xs font-bold text-white tabular-nums">{liveTick.periodId}</p>
+                    </div>
+                    <div className="text-right">
+                      <span
+                        className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          liveTick.status === 'locked'
+                            ? 'bg-red-500/20 text-red-400'
+                            : 'bg-emerald-500/20 text-emerald-400'
+                        }`}
+                      >
+                        {liveTick.status}
+                      </span>
+                      <p className="mt-0.5 font-mono text-lg font-black text-white tabular-nums">
+                        {mins}:{secs}
+                      </p>
+                    </div>
+                  </div>
+
+                  {nextRes && (
+                    <div className="flex items-center justify-between rounded-xl bg-[#121316] p-3.5">
+                      <div className="flex items-center gap-3">
+                        <NumberBall num={nextRes.number} size="lg" />
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-extrabold text-white">Next Result: #{nextRes.number}</span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                nextRes.isOverridden ? 'bg-purple-500/25 text-purple-300' : 'bg-white/10 text-gray-300'
+                              }`}
+                            >
+                              {nextRes.isOverridden ? 'Manual' : 'Auto'}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                nextRes.color?.includes('green')
+                                  ? 'bg-emerald-500/20 text-emerald-400'
+                                  : 'bg-red-500/20 text-red-400'
+                              }`}
+                            >
+                              {nextRes.color?.replace('_', ' + ')}
+                            </span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                nextRes.size === 'big'
+                                  ? 'bg-orange-500/20 text-orange-400'
+                                  : 'bg-blue-500/20 text-blue-400'
+                              }`}
+                            >
+                              {nextRes.size}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleSetResult(null, true)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#262930] px-3 py-2 text-xs font-bold text-gray-200 hover:text-white"
+                      >
+                        <RiShuffleLine className="h-3.5 w-3.5" /> Randomize
+                      </button>
+                    </div>
+                  )}
+
+                  <div>
+                    <p className="text-xs font-semibold text-gray-400 mb-2">Override Next Winning Number (0–9)</p>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleSetResult(n, false)}
+                          className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                            nextRes?.number === n
+                              ? 'bg-purple-600 text-white'
+                              : 'bg-[#121316] text-gray-300 hover:bg-[#262930]'
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {exposure && (
+                    <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#121316] p-3 text-center">
+                      <div>
+                        <p className="text-[10px] text-gray-400">Round Staked</p>
+                        <p className="text-xs font-extrabold text-white tabular-nums">
+                          {formatRupees(exposure.totalStaked)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-gray-400">Est. Payout</p>
+                        <p className="text-xs font-extrabold text-amber-300 tabular-nums">
+                          {formatRupees(exposure.projectedPayout)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-gray-400">Est. Net</p>
+                        <p
+                          className={`text-xs font-extrabold tabular-nums ${
+                            exposure.projectedNet >= 0 ? 'text-emerald-400' : 'text-red-400'
+                          }`}
+                        >
+                          {exposure.projectedNet >= 0 ? '+' : ''}
+                          {formatRupees(exposure.projectedNet)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {exposure && (
+                  <div className="rounded-xl bg-[#1b1d22] p-4 space-y-3">
+                    <h3 className="text-xs font-bold text-gray-300">Round Exposure Breakdown</h3>
+
+                    <div className="grid grid-cols-5 gap-1.5 text-center">
+                      {[
+                        { label: 'Green', val: exposure.colors.green, cls: 'text-emerald-400' },
+                        { label: 'Violet', val: exposure.colors.violet, cls: 'text-purple-400' },
+                        { label: 'Red', val: exposure.colors.red, cls: 'text-red-400' },
+                        { label: 'Big', val: exposure.sizes.big, cls: 'text-orange-400' },
+                        { label: 'Small', val: exposure.sizes.small, cls: 'text-blue-400' },
+                      ].map((item) => (
+                        <div key={item.label} className="rounded-lg bg-[#121316] p-2">
+                          <p className={`text-[10px] font-bold ${item.cls}`}>{item.label}</p>
+                          <p className="mt-0.5 text-[11px] font-extrabold text-white tabular-nums">
+                            ₹{Math.round(item.val / 100)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-5 gap-1.5 text-center">
+                      {exposure.numbers.map((amt, idx) => (
+                        <div key={idx} className="flex items-center justify-between rounded-lg bg-[#121316] px-2.5 py-1.5">
+                          <span className="text-[11px] font-black text-gray-400">#{idx}</span>
+                          <span className="text-[11px] font-bold text-white tabular-nums">₹{Math.round(amt / 100)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right Column: Live Bets & Pending Approvals */}
+              <div className="lg:col-span-7 space-y-4">
+                <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-[#262930]">
+                    <span className="text-xs font-bold text-gray-200">
+                      Current Round Bets ({data?.roundBets?.length || 0})
+                    </span>
+                    <span className="text-[11px] text-gray-400">WinGo {adminRoom}</span>
+                  </div>
+
+                  {(data?.roundBets || []).length === 0 ? (
+                    <p className="py-10 text-center text-xs text-gray-500">
+                      No bets placed in this round yet.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#262930] max-h-96 overflow-y-auto no-scrollbar">
+                      {data.roundBets.map((b) => (
+                        <div key={b.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-bold text-white">@{b.username}</span>
+                            <span className="rounded bg-[#262930] px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-400">
+                              {b.bet_value}
+                            </span>
+                            <span className="text-[10px] text-gray-500 uppercase">{b.bet_type}</span>
+                          </div>
+                          <span className="font-bold text-white tabular-nums">
+                            {formatRupees(b.total_amount)} (X{b.multiplier})
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Deposit & Withdrawal Control Center */}
+                <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[#262930]">
+                    <span className="text-xs font-bold text-white">
+                      Deposit &amp; Withdrawal Control ({pendingCount} pending)
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {[
+                        { key: 'pending', label: 'Pending' },
+                        { key: 'deposit', label: 'Deposits' },
+                        { key: 'withdraw', label: 'Withdrawals' },
+                        { key: 'completed', label: 'Approved' },
+                        { key: 'rejected', label: 'Rejected' },
+                        { key: 'all', label: 'All' },
+                      ].map((f) => (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => setTxFilter(f.key)}
+                          className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                            txFilter === f.key
+                              ? 'bg-purple-600 text-white'
+                              : 'bg-[#121316] text-gray-400 hover:text-white'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {filteredDwTxs.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-gray-500">No matching deposit or withdrawal requests.</p>
+                  ) : (
+                    <div className="divide-y divide-[#262930] max-h-80 overflow-y-auto no-scrollbar">
+                      {filteredDwTxs.map((t) => (
+                        <div key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                  t.type === 'deposit'
+                                    ? 'bg-emerald-500/20 text-emerald-400'
+                                    : 'bg-red-500/20 text-red-400'
+                                }`}
+                              >
+                                {t.type}
+                              </span>
+                              <span className="text-xs font-bold text-white">@{t.username}</span>
+                              <span className="text-[10px] uppercase text-gray-500">{t.method}</span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                  t.status === 'pending'
+                                    ? 'bg-amber-500/20 text-amber-300'
+                                    : t.status === 'completed'
+                                    ? 'bg-emerald-500/15 text-emerald-400'
+                                    : 'bg-red-500/15 text-red-400'
+                                }`}
+                              >
+                                {t.status}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-sm font-black text-white tabular-nums">
+                              {formatRupees(t.amount)}
+                            </p>
+                            <p className="text-[11px] text-gray-400 truncate">{t.note}</p>
+                            <p className="text-[10px] font-mono text-gray-500">Ref: {t.reference_id}</p>
+                          </div>
+
+                          {t.status === 'pending' && (
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleTxAction(t.id, 'approve')}
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#16a34a] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#15803d]"
+                                title="Approve"
+                              >
+                                <RiCheckboxCircleFill className="h-4 w-4" /> Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleTxAction(t.id, 'reject')}
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#dc2626] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#b91c1c]"
+                                title="Reject"
+                              >
+                                <RiCloseCircleFill className="h-4 w-4" /> Reject
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Direct Admin Wallet Credit / Debit */}
+                <form onSubmit={handleWalletAdjust} className="rounded-xl bg-[#1b1d22] p-4 space-y-3">
+                  <h3 className="text-xs font-bold text-white">Manual Player Deposit / Withdrawal Adjustment</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <select
+                      value={adjustUser || usersList[0]?.username || ''}
+                      onChange={(e) => setAdjustUser(e.target.value)}
+                      className="rounded-lg bg-[#121316] px-3 py-2 text-xs font-semibold text-white outline-none"
+                    >
+                      {usersList.map((u) => (
+                        <option key={u.id} value={u.username}>
+                          @{u.username} ({formatRupees(u.balance)})
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={adjustAction}
+                      onChange={(e) => setAdjustAction(e.target.value)}
+                      className="rounded-lg bg-[#121316] px-3 py-2 text-xs font-bold text-white outline-none"
+                    >
+                      <option value="credit">Credit (+ Deposit)</option>
+                      <option value="debit">Debit (- Withdraw)</option>
+                    </select>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000000}
+                      value={adjustAmount}
+                      onChange={(e) => setAdjustAmount(e.target.value)}
+                      placeholder="Amount ₹"
+                      className="rounded-lg bg-[#121316] px-3 py-2 text-xs font-bold text-white outline-none tabular-nums"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={adjustNote}
+                      onChange={(e) => setAdjustNote(e.target.value)}
+                      placeholder="Optional note / reason (e.g. Manual UPI verified)"
+                      className="flex-1 rounded-lg bg-[#121316] px-3 py-2 text-xs text-white outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className={`rounded-lg px-4 py-2 text-xs font-bold text-white ${
+                        adjustAction === 'credit'
+                          ? 'bg-[#16a34a] hover:bg-[#15803d]'
+                          : 'bg-[#dc2626] hover:bg-[#b91c1c]'
+                      }`}
+                    >
+                      {adjustAction === 'credit' ? 'Credit Wallet' : 'Debit Wallet'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

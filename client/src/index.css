@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #14161a;
+    color: #f3f4f6;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Sharp, flat-ringed casino number discs (no glow) */
+.ball-green {
+  background: #16a34a;
+  border: 2px solid #22c55e;
+}
+
+.ball-red {
+  background: #dc2626;
+  border: 2px solid #ef4444;
+}
+
+.ball-red-violet {
+  background: linear-gradient(135deg, #dc2626 50%, #9333ea 50%);
+  border: 2px solid #c084fc;
+}
+
+.ball-green-violet {
+  background: linear-gradient(135deg, #16a34a 50%, #9333ea 50%);
+  border: 2px solid #c084fc;
+}
+
+/* Sharp ticket banner */
+.ticket-banner {
+  background: #1c2026;
+  border: 1px solid #2e343e;
+}
+
+/* Marquee animation */
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: marquee 18s linear infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
