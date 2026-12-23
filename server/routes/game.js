@@ -170,15 +170,15 @@ export function createGameRouter(engine) {
 
     const baseRupees = Number(baseAmountRupees);
     const mult = Number(multiplier);
-    if (![1, 5, 10, 100, 1000].includes(baseRupees)) {
-      return res.status(400).json({ error: 'Base stake must be ₹1, ₹5, ₹10, ₹100, or ₹1000' });
+    if (!Number.isFinite(baseRupees) || baseRupees < 1) {
+      return res.status(400).json({ error: 'Base stake must be at least ₹1' });
     }
-    if (!Number.isInteger(mult) || mult < 1 || mult > 100) {
-      return res.status(400).json({ error: 'Multiplier must be between 1 and 100' });
+    if (!Number.isInteger(mult) || mult < 1) {
+      return res.status(400).json({ error: 'Quantity must be an integer of at least 1' });
     }
 
-    const basePaise = baseRupees * 100;
-    const totalPaise = basePaise * mult;
+    const basePaise = Math.round(baseRupees * 100);
+    const totalPaise = Math.round(basePaise * mult);
     const now = Date.now();
 
     const snapshot = engine.getSnapshot()[room];
