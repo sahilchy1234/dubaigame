@@ -51,6 +51,7 @@ function GameShell() {
     toasts,
     lastSettled,
     authReady,
+    refreshWallet,
   } = useApp();
 
   const [isAdminRoute, setIsAdminRoute] = useState(() =>
@@ -89,6 +90,7 @@ function GameShell() {
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [settledResult, setSettledResult] = useState(null);
   const shownPeriodsRef = useRef(new Set());
+  const prevPeriodRef = useRef({});
 
   const [historyRounds, setHistoryRounds] = useState([]);
   const [historyPage, setHistoryPage] = useState(1);
@@ -145,6 +147,19 @@ function GameShell() {
       fetchRoomData();
     }
   }, [lastSettled, activeRoom, fetchRoomData]);
+
+  // Fallback: if periodId rolls over via tick or HTTP poll (e.g. missed WS round_settled), refresh history & wallet
+  const currentPeriodId = rooms[activeRoom]?.periodId;
+  useEffect(() => {
+    if (!currentPeriodId) return;
+    const prev = prevPeriodRef.current[activeRoom];
+    prevPeriodRef.current[activeRoom] = currentPeriodId;
+
+    if (prev && prev !== currentPeriodId) {
+      fetchRoomData();
+      if (user) refreshWallet();
+    }
+  }, [currentPeriodId, activeRoom, user, fetchRoomData, refreshWallet]);
 
   useEffect(() => {
     if (!lastSettled || !user) return;

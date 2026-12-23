@@ -34,8 +34,35 @@ const engine = new GameEngine(broadcast);
 engine.start();
 
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+  ws.on('message', (raw) => {
+    try {
+      const msg = JSON.parse(raw.toString());
+      if (msg?.type === 'ping' && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'pong', time: Date.now() }));
+      }
+    } catch {
+      // ignore non-json
+    }
+  });
   ws.send(JSON.stringify({ type: 'tick', rooms: engine.getSnapshot(), serverTime: Date.now() }));
 });
+
+const wsHeartbeat = setInterval(() => {
+  for (const client of wss.clients) {
+    if (client.isAlive === false) {
+      client.terminate();
+      continue;
+    }
+    client.isAlive = false;
+    client.ping();
+  }
+}, 25000);
+
+wss.on('close', () => clearInterval(wsHeartbeat));
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, time: Date.now() });

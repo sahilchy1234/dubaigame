@@ -62,7 +62,7 @@ export function AppProvider({ children }) {
       .catch(() => {});
   }, [loadSession]);
 
-  // WebSocket live connection
+  // WebSocket live connection with heartbeat, visibility sync & HTTP fallback
   useEffect(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const envWs = import.meta.env.VITE_WS_URL;
@@ -74,9 +74,42 @@ export function AppProvider({ children }) {
       : `${protocol}://${window.location.host}/ws`;
     let ws;
     let reconnectTimer;
+    let pingTimer;
+    let fallbackPollTimer;
+    let disposed = false;
+
+    const syncStateHttp = () => {
+      apiFetch('/api/game/state')
+        .then((d) => {
+          if (d.rooms) setRooms(d.rooms);
+        })
+        .catch(() => {});
+    };
+
+    const startFallbackPoll = () => {
+      if (fallbackPollTimer) return;
+      fallbackPollTimer = setInterval(syncStateHttp, 2000);
+    };
+
+    const stopFallbackPoll = () => {
+      if (fallbackPollTimer) {
+        clearInterval(fallbackPollTimer);
+        fallbackPollTimer = null;
+      }
+    };
 
     const connect = () => {
+      if (disposed) return;
       ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        stopFallbackPoll();
+        clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws?.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'ping' }));
+          }
+        }, 20000);
+      };
       ws.onmessage = (event) => {
         try {
           const msg = JSON.parse(event.data);
@@ -93,14 +126,40 @@ export function AppProvider({ children }) {
           // ignore
         }
       };
+      ws.onerror = () => {
+        startFallbackPoll();
+      };
       ws.onclose = () => {
-        reconnectTimer = setTimeout(connect, 2000);
+        clearInterval(pingTimer);
+        startFallbackPoll();
+        if (!disposed) {
+          reconnectTimer = setTimeout(connect, 2000);
+        }
       };
     };
 
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncStateHttp();
+        if (userRef.current) refreshWallet();
+        if (!ws || ws.readyState === WebSocket.CLOSED) {
+          clearTimeout(reconnectTimer);
+          connect();
+        }
+      }
+    };
+
     connect();
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    window.addEventListener('focus', onVisibilityOrFocus);
+
     return () => {
+      disposed = true;
       clearTimeout(reconnectTimer);
+      clearInterval(pingTimer);
+      stopFallbackPoll();
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+      window.removeEventListener('focus', onVisibilityOrFocus);
       if (ws) ws.close();
     };
   }, [refreshWallet]);
