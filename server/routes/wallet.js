@@ -362,8 +362,8 @@ router.get('/transactions', (req, res) => {
 router.post('/deposit', (req, res) => {
   const { amountInRupees, method = 'upi', referenceId, instantSandbox = false } = req.body || {};
   const rupees = Number(amountInRupees);
-  if (!Number.isFinite(rupees) || rupees < 200 || rupees > 100000) {
-    return res.status(400).json({ error: 'Deposit amount must be between ₹200 and ₹1,00,000' });
+  if (!Number.isFinite(rupees) || rupees < 999 || rupees > 100000) {
+    return res.status(400).json({ error: 'Deposit amount must be between ₹999 and ₹1,00,000' });
   }
 
   const amountPaise = Math.round(rupees * 100);
@@ -572,7 +572,7 @@ function buildReferralSnapshot(uid) {
     )
     .all(uid);
 
-  const qualifiedDepositors = l1Users.filter((u) => u.real_deposited >= 20000).length;
+  const qualifiedDepositors = l1Users.filter((u) => u.real_deposited >= 99900).length;
   const teamWageredPaise = l1Users.reduce((sum, u) => sum + u.total_wagered, 0);
 
   return {
@@ -590,7 +590,7 @@ function buildReferralSnapshot(uid) {
       username: u.username,
       created_at: u.created_at,
       total_wagered: u.total_wagered,
-      qualified: u.real_deposited >= 20000,
+      qualified: u.real_deposited >= 99900,
     })),
     recentCommissions,
   };

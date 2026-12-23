@@ -201,7 +201,7 @@ export default function ReferralPage({ onOpenAuth }) {
           <p className="mt-0.5 text-lg font-black text-purple-300 tabular-nums">{refData?.totalInvitedL2 || 0}</p>
         </div>
         <div className="rounded-xl bg-[#1b1d22] p-3">
-          <p className="text-[11px] text-gray-400">Qualified (₹200+)</p>
+          <p className="text-[11px] text-gray-400">Qualified (₹999+)</p>
           <p className="mt-0.5 text-lg font-black text-emerald-400 tabular-nums">
             {refData?.qualifiedDepositors || 0}
           </p>
@@ -225,7 +225,7 @@ export default function ReferralPage({ onOpenAuth }) {
               <RiGiftFill className="h-4 w-4 text-amber-400" />
               <div>
                 <p className="font-bold text-white">First Deposit Bonus</p>
-                <p className="text-[11px] text-gray-400">When your invite deposits ₹200+</p>
+                <p className="text-[11px] text-gray-400">When your invite deposits ₹999+</p>
               </div>
             </div>
             <span className="font-black text-amber-300">+₹50.00</span>
@@ -294,7 +294,7 @@ export default function ReferralPage({ onOpenAuth }) {
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
-                          <RiTimeFill className="h-3 w-3" /> Pending ₹200
+                          <RiTimeFill className="h-3 w-3" /> Pending ₹999
                         </span>
                       )}
                     </div>

@@ -177,7 +177,7 @@ export function grantReferralDepositBonusIfEligible(userId, now = Date.now()) {
     )
     .get(userId).total;
 
-  if (realDeposited < 20000) return;
+  if (realDeposited < 99900) return;
 
   const alreadyGranted = db
     .prepare("SELECT id FROM referral_commissions WHERE referred_user_id = ? AND source_type = 'deposit_bonus' LIMIT 1")
@@ -207,7 +207,7 @@ export function getWallet(userId) {
   return {
     ...wallet,
     real_deposited: realDepositedPaise,
-    can_play: user?.role === 'admin' || realDepositedPaise >= 20000,
+    can_play: user?.role === 'admin' || realDepositedPaise >= 99900,
   };
 }
 

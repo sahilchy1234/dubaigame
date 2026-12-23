@@ -178,7 +178,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
         {needsDeposit ? (
           <div className="border-t border-white/10 bg-[#1b1d22] p-3.5 space-y-2.5 text-center">
             <p className="text-xs font-bold text-amber-300">
-              Deposit at least ₹200 to unlock playing &amp; use your ₹10 bonus
+              Deposit at least ₹999 to unlock playing &amp; use your ₹10 bonus
             </p>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -196,7 +196,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                 }}
                 className="col-span-2 rounded-lg bg-[#16a34a] py-2.5 text-xs font-extrabold text-white hover:bg-[#15803d]"
               >
-                Deposit ₹200 to Play
+                Deposit ₹999 to Play
               </button>
             </div>
           </div>

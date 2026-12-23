@@ -691,7 +691,7 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
               <div className="flex items-center justify-between px-4 py-3">
                 <div>
                   <p className="font-bold text-white">New Account Bonus</p>
-                  <p className="text-[11px] text-gray-400">₹10 welcome credit (playable on ₹200 deposit)</p>
+                  <p className="text-[11px] text-gray-400">₹10 welcome credit (playable on ₹999 deposit)</p>
                 </div>
                 <span className="font-black text-amber-300">₹10</span>
               </div>

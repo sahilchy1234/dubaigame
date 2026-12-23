@@ -13,19 +13,19 @@ import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
 
-const PRESET_AMOUNTS = [200, 300, 500, 1000, 2000, 5000];
+const PRESET_AMOUNTS = [999, 1999, 2999, 4999, 9999, 19999];
 const UPI_ID = 'choudhury07@fam';
 
 export default function DepositModal({ onClose, onSuccess }) {
   const { setWallet, notify, soundEnabled, user } = useApp();
   const [method, setMethod] = useState('upi');
-  const [amount, setAmount] = useState(500);
+  const [amount, setAmount] = useState(999);
   const [referenceId, setReferenceId] = useState('');
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const numericAmount = Math.max(200, Math.min(100000, Number(amount) || 0));
+  const numericAmount = Math.max(999, Math.min(100000, Number(amount) || 0));
   const upiUri = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent('Dubai.Game')}&am=${numericAmount.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Dubai.Game Wallet Deposit')}`;
 
   useEffect(() => {
@@ -125,7 +125,7 @@ export default function DepositModal({ onClose, onSuccess }) {
 
           {/* Preset Amounts */}
           <div>
-            <label className="text-xs font-semibold text-gray-300">Select Amount (₹200 – ₹1,00,000)</label>
+            <label className="text-xs font-semibold text-gray-300">Select Amount (₹999 – ₹1,00,000)</label>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {PRESET_AMOUNTS.map((p) => (
                 <button
@@ -142,7 +142,7 @@ export default function DepositModal({ onClose, onSuccess }) {
             </div>
             <input
               type="number"
-              min={200}
+              min={999}
               max={100000}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}

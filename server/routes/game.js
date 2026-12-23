@@ -262,7 +262,7 @@ export function createGameRouter(engine) {
       }
       if (err.message === 'DEPOSIT_REQUIRED') {
         return res.status(403).json({
-          error: 'Deposit at least ₹200 to unlock betting and play with your ₹10 bonus.',
+          error: 'Deposit at least ₹999 to unlock betting and play with your ₹10 bonus.',
         });
       }
       if (err.message === 'INSUFFICIENT_BALANCE') {
