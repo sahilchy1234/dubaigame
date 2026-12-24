@@ -1,7 +1,89 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Trophy, XCircle, X } from 'lucide-react';
 import NumberBall from './NumberBall';
 import { formatRupees } from '../utils/api';
+
+const CONFETTI_COLORS = ['#fbbf24', '#22c55e', '#a855f7', '#ef4444', '#38bdf8', '#ffffff'];
+
+function WinSprinkles() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let animId;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height * 0.42;
+
+    const particles = Array.from({ length: 95 }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / 95 + (Math.random() - 0.5) * 0.5;
+      const speed = 4 + Math.random() * 10;
+      return {
+        x: cx + (Math.random() - 0.5) * 40,
+        y: cy + (Math.random() - 0.5) * 20,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 4.5,
+        w: 5 + Math.random() * 6,
+        h: 3 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.25,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        alpha: 1,
+      };
+    });
+
+    const start = performance.now();
+    const draw = (now) => {
+      const elapsed = now - start;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let alive = false;
+      for (const p of particles) {
+        p.vy += 0.22; // gravity
+        p.vx *= 0.985; // air drag
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        if (elapsed > 1800) {
+          p.alpha = Math.max(0, p.alpha - 0.02);
+        }
+        if (p.alpha > 0 && p.y < canvas.height + 40) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+      }
+
+      if (alive && elapsed < 3600) {
+        animId = requestAnimationFrame(draw);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    };
+
+    animId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 z-[55]" />;
+}
 
 export default function ResultModal({ result, onClose }) {
   if (!result) return null;
@@ -13,7 +95,8 @@ export default function ResultModal({ result, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div className="w-full max-w-[360px] rounded-xl bg-[#1b1d22] overflow-hidden animate-modal-pop">
+      {isWin && <WinSprinkles />}
+      <div className="relative z-[56] w-full max-w-[360px] rounded-xl bg-[#1b1d22] overflow-hidden animate-modal-pop">
         {/* Graphic Header */}
         <div className="relative h-36 overflow-hidden">
           <img
