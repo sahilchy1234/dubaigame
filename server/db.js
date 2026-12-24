@@ -129,6 +129,15 @@ export function initDb() {
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users(referral_code)');
 
+  // Safe migrations for balance snapshots on existing bets table
+  const betCols = db.prepare('PRAGMA table_info(bets)').all().map((c) => c.name);
+  if (!betCols.includes('balance_before')) {
+    db.exec('ALTER TABLE bets ADD COLUMN balance_before INTEGER');
+  }
+  if (!betCols.includes('balance_after')) {
+    db.exec('ALTER TABLE bets ADD COLUMN balance_after INTEGER');
+  }
+
   // Backfill referral codes for existing users missing one
   const missingCodeUsers = db.prepare('SELECT id FROM users WHERE referral_code IS NULL').all();
   for (const u of missingCodeUsers) {

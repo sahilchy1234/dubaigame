@@ -176,7 +176,7 @@ export function createAdminRouter(engine) {
       .prepare(`SELECT COUNT(*) AS cnt FROM bets b WHERE ${whereClause}`)
       .get(...params).cnt;
 
-    const bets = db
+    const betsRaw = db
       .prepare(
         `SELECT b.*, r.winning_number, r.color AS winning_color, r.size AS winning_size
          FROM bets b
@@ -186,6 +186,54 @@ export function createAdminRouter(engine) {
          LIMIT ? OFFSET ?`
       )
       .all(...params, limit, offset);
+
+    // Reconstruct wallet balance at the time of each transaction for historical & settled bets
+    const allTxsDesc = db
+      .prepare(
+        `SELECT id, type, amount, status, reference_id, created_at
+         FROM transactions
+         WHERE user_id = ?
+         ORDER BY id DESC`
+      )
+      .all(userId);
+
+    const betSnapByRef = new Map();
+    const winSnapByRef = new Map();
+    let runningBal = targetUser.balance;
+
+    for (const tx of allTxsDesc) {
+      let delta = 0;
+      if (tx.status === 'completed' && (tx.type === 'deposit' || tx.type === 'win' || tx.type === 'refund')) {
+        delta = tx.amount;
+      } else if (
+        tx.type === 'bet' ||
+        (tx.type === 'withdraw' && (tx.status === 'completed' || tx.status === 'pending'))
+      ) {
+        delta = -tx.amount;
+      }
+
+      const balAfter = runningBal;
+      const balBefore = runningBal - delta;
+      runningBal = balBefore;
+
+      if (tx.type === 'bet' && tx.reference_id) {
+        betSnapByRef.set(tx.reference_id, { before: balBefore, after: balAfter });
+      } else if (tx.type === 'win' && tx.reference_id) {
+        winSnapByRef.set(tx.reference_id, { before: balBefore, after: balAfter });
+      }
+    }
+
+    const bets = betsRaw.map((b) => {
+      const refKey = `${b.period_id}-${b.id}`;
+      const recon = betSnapByRef.get(refKey);
+      const winRecon = winSnapByRef.get(refKey);
+      return {
+        ...b,
+        balance_before: b.balance_before ?? recon?.before ?? null,
+        balance_after: b.balance_after ?? recon?.after ?? null,
+        balance_after_win: winRecon?.after ?? null,
+      };
+    });
 
     res.json({
       user: targetUser,

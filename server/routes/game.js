@@ -201,6 +201,9 @@ export function createGameRouter(engine) {
           throw new Error('INSUFFICIENT_BALANCE');
         }
 
+        const balanceBefore = wallet.balance;
+        const balanceAfter = balanceBefore - totalPaise;
+
         db.prepare('UPDATE wallets SET balance = balance - ?, updated_at = ? WHERE user_id = ?').run(
           totalPaise,
           now,
@@ -209,10 +212,10 @@ export function createGameRouter(engine) {
 
         const betInfo = db
           .prepare(
-            `INSERT INTO bets (user_id, round_id, period_id, room, bet_type, bet_value, base_amount, multiplier, total_amount, payout_amount, status, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', ?)`
+            `INSERT INTO bets (user_id, round_id, period_id, room, bet_type, bet_value, base_amount, multiplier, total_amount, payout_amount, status, balance_before, balance_after, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?, ?)`
           )
-          .run(req.user.id, round.id, round.period_id, room, betType, cleanVal, basePaise, mult, totalPaise, now);
+          .run(req.user.id, round.id, round.period_id, room, betType, cleanVal, basePaise, mult, totalPaise, balanceBefore, balanceAfter, now);
 
         db.prepare(
           `INSERT INTO transactions (user_id, type, amount, status, method, reference_id, note, created_at, updated_at)

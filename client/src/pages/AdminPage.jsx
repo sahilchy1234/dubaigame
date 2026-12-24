@@ -895,6 +895,16 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
                                   Stake: {formatRupees(b.total_amount)} (X{b.multiplier}) •{' '}
                                   {new Date(b.created_at).toLocaleString()}
                                 </p>
+                                {b.balance_before !== null && b.balance_before !== undefined && (
+                                  <p className="mt-0.5 text-[10px] text-sky-300 tabular-nums">
+                                    Balance: {formatRupees(b.balance_before)} → {formatRupees(b.balance_after ?? (b.balance_before - b.total_amount))}
+                                    {b.balance_after_win !== null && b.balance_after_win !== undefined && (
+                                      <span className="text-emerald-300">
+                                        {' '}• After Win: {formatRupees(b.balance_after_win)}
+                                      </span>
+                                    )}
+                                  </p>
+                                )}
                               </div>
                               <div className="text-right shrink-0 tabular-nums">
                                 {b.status === 'pending' && (
