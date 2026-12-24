@@ -30,12 +30,16 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
   const [adjustAmount, setAdjustAmount] = useState(500);
   const [adjustNote, setAdjustNote] = useState('');
   const [userSearch, setUserSearch] = useState('');
+  const reqSeqRef = React.useRef(0);
 
   const loadOverview = useCallback(async () => {
     if (!user || user.role !== 'admin') return;
+    const seq = ++reqSeqRef.current;
     try {
       const res = await apiFetch(`/api/admin/overview?room=${adminRoom}`);
-      setData(res);
+      if (seq === reqSeqRef.current) {
+        setData(res);
+      }
     } catch {
       // ignore transient
     }
