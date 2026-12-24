@@ -201,16 +201,16 @@ export function grantReferralDepositBonusIfEligible(userId, now = Date.now()) {
     .get(userId);
   if (alreadyGranted) return;
 
-  const l1BonusPaise = 25000; // ₹250.00 L1 first-deposit referral bonus
+  const l1BonusPaise = 50000; // ₹500.00 L1 first-deposit referral bonus
   db.prepare(
     `INSERT INTO referral_commissions (referrer_id, referred_user_id, level, source_type, source_amount, commission_amount, claimed, created_at)
      VALUES (?, ?, 1, 'deposit_bonus', ?, ?, 0, ?)`
   ).run(user.referred_by, userId, realDeposited, l1BonusPaise, now);
 
-  // Level 2 network deposit bonus (₹50.00)
+  // Level 2 network deposit bonus (₹150.00)
   const l1User = db.prepare('SELECT referred_by FROM users WHERE id = ?').get(user.referred_by);
   if (l1User?.referred_by) {
-    const l2BonusPaise = 5000;
+    const l2BonusPaise = 15000;
     db.prepare(
       `INSERT INTO referral_commissions (referrer_id, referred_user_id, level, source_type, source_amount, commission_amount, claimed, created_at)
        VALUES (?, ?, 2, 'deposit_bonus', ?, ?, 0, ?)`

@@ -46,7 +46,7 @@ export default function AuthModal({ onClose }) {
       <div className="w-full max-w-[390px] rounded-xl bg-[#1b1d22] border border-[#262930] overflow-hidden animate-modal-pop">
         <div className="flex items-center justify-between bg-[#16a34a] px-4 py-3">
           <h3 className="text-sm font-extrabold text-white">
-            {mode === 'login' ? 'Sign In to Dubai.Game' : 'Create Account (Up to ₹50 Bonus)'}
+            {mode === 'login' ? 'Sign In to Dubai.Game' : 'Create Account (Up to ₹100 Bonus)'}
           </h3>
           <button type="button" onClick={onClose} className="rounded-lg bg-black/25 p-1 text-white">
             <RiCloseLine className="h-4 w-4" />

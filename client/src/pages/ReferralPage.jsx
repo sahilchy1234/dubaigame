@@ -56,10 +56,10 @@ export default function ReferralPage({ onOpenAuth }) {
 
   const handleShare = async () => {
     if (!inviteLink) return;
-    const shareText = `Join me on Dubai.Game! Sign up with my invite code ${refCode} and get ₹50 bonus: ${inviteLink}`;
+    const shareText = `Join me on Dubai.Game! Sign up with my invite code ${refCode} and get ₹100 bonus: ${inviteLink}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Dubai.Game Invite (₹50 Bonus)', text: shareText, url: inviteLink });
+        await navigator.share({ title: 'Dubai.Game Invite (₹100 Bonus)', text: shareText, url: inviteLink });
         return;
       } catch {
         // fallback to WhatsApp
@@ -107,7 +107,7 @@ export default function ReferralPage({ onOpenAuth }) {
         <FcConferenceCall className="mx-auto h-12 w-12" />
         <p className="text-base font-bold text-white">Dubai.Game Partner &amp; Referral Program</p>
         <p className="text-xs text-gray-400">
-          Sign in to get your personal invite link, earn ₹250 per qualified invite, up to ₹7,500 milestone bonuses, and 3.0% lifetime bet commissions.
+          Sign in to get your personal invite link, earn ₹500 per qualified invite, up to ₹20,000 milestone bonuses, and 5.0% lifetime bet commissions.
         </p>
         <button
           type="button"
@@ -121,10 +121,10 @@ export default function ReferralPage({ onOpenAuth }) {
   }
 
   const milestones = refData?.milestones || [
-    { count: 3, rewardPaise: 50000, unlocked: false, claimed: false },
-    { count: 5, rewardPaise: 100000, unlocked: false, claimed: false },
-    { count: 10, rewardPaise: 250000, unlocked: false, claimed: false },
-    { count: 25, rewardPaise: 750000, unlocked: false, claimed: false },
+    { count: 3, rewardPaise: 100000, unlocked: false, claimed: false },
+    { count: 5, rewardPaise: 250000, unlocked: false, claimed: false },
+    { count: 10, rewardPaise: 600000, unlocked: false, claimed: false },
+    { count: 25, rewardPaise: 2000000, unlocked: false, claimed: false },
   ];
 
   return (
@@ -182,7 +182,7 @@ export default function ReferralPage({ onOpenAuth }) {
       {/* Invite Code & Share Box */}
       <div className="rounded-xl bg-[#1b1d22] p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-white">Your Referral Code (Friend gets ₹50)</span>
+          <span className="text-xs font-bold text-white">Your Referral Code (Friend gets ₹100)</span>
           <button
             type="button"
             onClick={() => copyText(refCode, 'code')}
@@ -298,10 +298,10 @@ export default function ReferralPage({ onOpenAuth }) {
               <FaGift className="h-4 w-4 text-amber-400" />
               <div>
                 <p className="font-bold text-white">Direct Deposit Bonus (L1)</p>
-                <p className="text-[11px] text-gray-400">When your invite deposits ₹999+ (Friend gets ₹50!)</p>
+                <p className="text-[11px] text-gray-400">When your invite deposits ₹999+ (Friend gets ₹100!)</p>
               </div>
             </div>
-            <span className="font-black text-amber-300">+₹250.00</span>
+            <span className="font-black text-amber-300">+₹500.00</span>
           </div>
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
@@ -311,7 +311,7 @@ export default function ReferralPage({ onOpenAuth }) {
                 <p className="text-[11px] text-gray-400">When your invite&apos;s friend deposits ₹999+</p>
               </div>
             </div>
-            <span className="font-black text-emerald-400">+₹50.00</span>
+            <span className="font-black text-emerald-400">+₹150.00</span>
           </div>
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
@@ -321,7 +321,7 @@ export default function ReferralPage({ onOpenAuth }) {
                 <p className="text-[11px] text-gray-400">On every bet by direct invites</p>
               </div>
             </div>
-            <span className="font-black text-emerald-400">3.00%</span>
+            <span className="font-black text-emerald-400">5.00%</span>
           </div>
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
@@ -331,7 +331,7 @@ export default function ReferralPage({ onOpenAuth }) {
                 <p className="text-[11px] text-gray-400">On bets by your invites&apos; friends</p>
               </div>
             </div>
-            <span className="font-black text-purple-300">1.00%</span>
+            <span className="font-black text-purple-300">2.00%</span>
           </div>
         </div>
       </div>

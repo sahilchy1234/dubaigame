@@ -403,7 +403,7 @@ export default function ProfilePage({
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-white truncate">Invite Code: {user.referral_code}</p>
                 <p className="text-[10px] font-semibold text-emerald-400 truncate">
-                  Earn ₹250 + 3% commission per friend
+                  Earn ₹500 + 5% commission per friend
                 </p>
               </div>
             </div>
@@ -452,7 +452,7 @@ export default function ProfilePage({
                   Promotion &amp; Referrals
                 </span>
                 <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
-                  ₹250 + 3% <FaChevronRight className="h-3 w-3 text-gray-500" />
+                  ₹500 + 5% <FaChevronRight className="h-3 w-3 text-gray-500" />
                 </span>
               </button>
             )}

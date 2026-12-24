@@ -229,10 +229,10 @@ export function createGameRouter(engine) {
           now
         );
 
-        // Multi-level referral bet commissions (Level 1 = 3.0%, Level 2 = 1.0%)
+        // Multi-level referral bet commissions (Level 1 = 5.0%, Level 2 = 2.0%)
         const bettor = db.prepare('SELECT referred_by FROM users WHERE id = ?').get(req.user.id);
         if (bettor?.referred_by) {
-          const l1Comm = Math.floor(totalPaise * 0.03);
+          const l1Comm = Math.floor(totalPaise * 0.05);
           if (l1Comm > 0) {
             db.prepare(
               `INSERT INTO referral_commissions (referrer_id, referred_user_id, level, source_type, source_amount, commission_amount, claimed, created_at)
@@ -242,7 +242,7 @@ export function createGameRouter(engine) {
 
           const l1User = db.prepare('SELECT referred_by FROM users WHERE id = ?').get(bettor.referred_by);
           if (l1User?.referred_by) {
-            const l2Comm = Math.floor(totalPaise * 0.01);
+            const l2Comm = Math.floor(totalPaise * 0.02);
             if (l2Comm > 0) {
               db.prepare(
                 `INSERT INTO referral_commissions (referrer_id, referred_user_id, level, source_type, source_amount, commission_amount, claimed, created_at)

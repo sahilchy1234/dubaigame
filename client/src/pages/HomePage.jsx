@@ -159,7 +159,7 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
           </div>
           <div>
             <p className="text-xs font-extrabold text-white">Refer &amp; Earn Agent Program</p>
-            <p className="text-[11px] text-emerald-400 font-semibold">Get ₹250 per invite + 3.0% lifetime bet commission</p>
+            <p className="text-[11px] text-emerald-400 font-semibold">Get ₹500 per invite + 5.0% lifetime bet commission</p>
           </div>
         </div>
         <FaArrowRight className="h-4 w-4 text-emerald-400" />

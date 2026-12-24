@@ -529,10 +529,10 @@ router.post('/withdraw', (req, res) => {
 });
 
 const REFERRAL_MILESTONES = [
-  { count: 3, rewardPaise: 50000, label: '3 Qualified Friends' },
-  { count: 5, rewardPaise: 100000, label: '5 Qualified Friends' },
-  { count: 10, rewardPaise: 250000, label: '10 Qualified Friends' },
-  { count: 25, rewardPaise: 750000, label: '25 Qualified Friends' },
+  { count: 3, rewardPaise: 100000, label: '3 Qualified Friends' },
+  { count: 5, rewardPaise: 250000, label: '5 Qualified Friends' },
+  { count: 10, rewardPaise: 600000, label: '10 Qualified Friends' },
+  { count: 25, rewardPaise: 2000000, label: '25 Qualified Friends' },
 ];
 
 function buildReferralSnapshot(uid) {
@@ -604,11 +604,11 @@ function buildReferralSnapshot(uid) {
     claimablePaise: commAgg.claimable,
     todayEarnedPaise: commAgg.today_earned,
     rates: {
-      friendSignupPaise: 5000,
-      l1DepositBonusPaise: 25000,
-      l2DepositBonusPaise: 5000,
-      l1BetRate: 0.03,
-      l2BetRate: 0.01,
+      friendSignupPaise: 10000,
+      l1DepositBonusPaise: 50000,
+      l2DepositBonusPaise: 15000,
+      l1BetRate: 0.05,
+      l2BetRate: 0.02,
     },
     milestones,
     invitedUsers: l1Users.map((u) => ({

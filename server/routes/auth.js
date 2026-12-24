@@ -37,7 +37,7 @@ router.post('/register', (req, res) => {
 
   const now = Date.now();
   const hash = bcrypt.hashSync(String(password), 10);
-  const bonusPaise = referredBy ? 5000 : 1000; // ₹50 welcome credit when invited, ₹10 standard
+  const bonusPaise = referredBy ? 10000 : 1000; // ₹100 welcome credit when invited, ₹10 standard
   const myReferralCode = generateReferralCode();
 
   const user = runAtomic(() => {
