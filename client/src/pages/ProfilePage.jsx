@@ -1,25 +1,29 @@
 import React, { useEffect, useState } from 'react';
 import {
-  RiShieldCheckFill,
-  RiVolumeUpFill,
-  RiVolumeMuteFill,
-  RiBookOpenFill,
-  RiLogoutBoxRLine,
-  RiArrowRightSLine,
-  RiArrowDownCircleFill,
-  RiArrowUpCircleFill,
-  RiWallet3Fill,
-  RiTeamFill,
-  RiVipCrownFill,
-  RiRefreshLine,
-  RiFileCopyLine,
-  RiCheckLine,
-  RiFileList3Fill,
-  RiHistoryLine,
-  RiBarChartBoxFill,
-  RiGiftFill,
-  RiNotification3Fill,
-} from '@remixicon/react';
+  FcSafe,
+  FcDonate,
+  FcMoneyTransfer,
+  FcVip,
+  FcClock,
+  FcTodoList,
+  FcCurrencyExchange,
+  FcDebt,
+  FcConferenceCall,
+  FcStatistics,
+  FcOnlineSupport,
+} from 'react-icons/fc';
+import {
+  FaShieldHalved,
+  FaVolumeHigh,
+  FaVolumeXmark,
+  FaRightFromBracket,
+  FaChevronRight,
+  FaCrown,
+  FaRotate,
+  FaCopy,
+  FaCheck,
+  FaGift,
+} from 'react-icons/fa6';
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
@@ -117,7 +121,7 @@ export default function ProfilePage({
                 {user.username}
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-extrabold text-white">
-                <RiVipCrownFill className="h-3 w-3 text-amber-300" />
+                <FaCrown className="h-3 w-3 text-amber-300" />
                 VIP{vipLevel}
               </span>
               {user.role === 'admin' && (
@@ -135,7 +139,7 @@ export default function ProfilePage({
               <span>UID</span>
               <span className="opacity-70">|</span>
               <span className="font-mono tabular-nums">{uidDisplay}</span>
-              {copiedUid ? <RiCheckLine className="h-3 w-3" /> : <RiFileCopyLine className="h-3 w-3" />}
+              {copiedUid ? <FaCheck className="h-3 w-3" /> : <FaCopy className="h-3 w-3" />}
             </button>
 
             <p className="mt-1.5 text-[11px] text-gray-300">
@@ -159,7 +163,7 @@ export default function ProfilePage({
               className="rounded-full p-1 text-gray-400 hover:bg-white/10 hover:text-white transition"
               title="Refresh balance"
             >
-              <RiRefreshLine className={`h-4 w-4 ${spinning ? 'animate-spin text-emerald-400' : ''}`} />
+              <FaRotate className={`h-3.5 w-3.5 ${spinning ? 'animate-spin text-emerald-400' : ''}`} />
             </button>
           </div>
 
@@ -169,8 +173,8 @@ export default function ProfilePage({
               onClick={onOpenWallet}
               className="flex flex-col items-center gap-1.5 rounded-xl py-1.5 hover:bg-white/5 transition"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/20 text-rose-400">
-                <RiWallet3Fill className="h-5 w-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#121316] border border-[#262930]">
+                <FcSafe className="h-6 w-6" />
               </div>
               <span className="text-[11px] font-semibold text-gray-200">Wallet</span>
             </button>
@@ -180,8 +184,8 @@ export default function ProfilePage({
               onClick={onOpenDeposit}
               className="flex flex-col items-center gap-1.5 rounded-xl py-1.5 hover:bg-white/5 transition"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
-                <RiArrowDownCircleFill className="h-5 w-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#121316] border border-[#262930]">
+                <FcDonate className="h-6 w-6" />
               </div>
               <span className="text-[11px] font-semibold text-gray-200">Deposit</span>
             </button>
@@ -191,8 +195,8 @@ export default function ProfilePage({
               onClick={onOpenWithdraw}
               className="flex flex-col items-center gap-1.5 rounded-xl py-1.5 hover:bg-white/5 transition"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/20 text-sky-400">
-                <RiArrowUpCircleFill className="h-5 w-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#121316] border border-[#262930]">
+                <FcMoneyTransfer className="h-6 w-6" />
               </div>
               <span className="text-[11px] font-semibold text-gray-200">Withdraw</span>
             </button>
@@ -202,8 +206,8 @@ export default function ProfilePage({
               onClick={onOpenVip}
               className="relative flex flex-col items-center gap-1.5 rounded-xl py-1.5 hover:bg-white/5 transition"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-                <RiVipCrownFill className="h-5 w-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#121316] border border-[#262930]">
+                <FcVip className="h-6 w-6" />
               </div>
               {vipReadyCount > 0 && (
                 <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-amber-400" />
@@ -220,8 +224,8 @@ export default function ProfilePage({
             onClick={onOpenGame}
             className="flex items-center gap-3 rounded-xl bg-[#1b1d22] border border-[#262930] p-3.5 text-left hover:bg-[#24272f] transition"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/20 text-sky-400">
-              <RiHistoryLine className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#121316]">
+              <FcClock className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">Game History</p>
@@ -234,8 +238,8 @@ export default function ProfilePage({
             onClick={onOpenLedger}
             className="flex items-center gap-3 rounded-xl bg-[#1b1d22] border border-[#262930] p-3.5 text-left hover:bg-[#24272f] transition"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
-              <RiFileList3Fill className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#121316]">
+              <FcTodoList className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">Transaction</p>
@@ -248,8 +252,8 @@ export default function ProfilePage({
             onClick={onOpenDeposit}
             className="flex items-center gap-3 rounded-xl bg-[#1b1d22] border border-[#262930] p-3.5 text-left hover:bg-[#24272f] transition"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400">
-              <RiArrowDownCircleFill className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#121316]">
+              <FcCurrencyExchange className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">Deposit</p>
@@ -262,8 +266,8 @@ export default function ProfilePage({
             onClick={onOpenWallet}
             className="flex items-center gap-3 rounded-xl bg-[#1b1d22] border border-[#262930] p-3.5 text-left hover:bg-[#24272f] transition"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
-              <RiArrowUpCircleFill className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#121316]">
+              <FcDebt className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">Withdraw</p>
@@ -281,10 +285,10 @@ export default function ProfilePage({
               className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-bold text-purple-300 hover:bg-white/[0.03]"
             >
               <span className="flex items-center gap-3">
-                <RiShieldCheckFill className="h-4 w-4 text-purple-400" />
+                <FaShieldHalved className="h-4 w-4 text-purple-400" />
                 Admin Control Panel
               </span>
-              <RiArrowRightSLine className="h-4 w-4 text-purple-300" />
+              <FaChevronRight className="h-3.5 w-3.5 text-purple-300" />
             </button>
           )}
 
@@ -295,11 +299,11 @@ export default function ProfilePage({
               className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-semibold text-white hover:bg-white/[0.03]"
             >
               <span className="flex items-center gap-3">
-                <RiTeamFill className="h-4 w-4 text-emerald-400" />
+                <FcConferenceCall className="h-5 w-5" />
                 Promotion &amp; Referrals
               </span>
-              <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-400">
-                ₹50 + 1% <RiArrowRightSLine className="h-4 w-4 text-gray-500" />
+              <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
+                ₹250 + 3% <FaChevronRight className="h-3.5 w-3.5 text-gray-500" />
               </span>
             </button>
           )}
@@ -310,7 +314,7 @@ export default function ProfilePage({
             className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-semibold text-white hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
-              <RiGiftFill className="h-4 w-4 text-amber-400" />
+              <FaGift className="h-4 w-4 text-amber-400" />
               Gifts &amp; Daily Check-In
             </span>
             <span className="flex items-center gap-1">
@@ -319,7 +323,7 @@ export default function ProfilePage({
                   {vipReadyCount}
                 </span>
               )}
-              <RiArrowRightSLine className="h-4 w-4 text-gray-500" />
+              <FaChevronRight className="h-3.5 w-3.5 text-gray-500" />
             </span>
           </button>
 
@@ -329,11 +333,11 @@ export default function ProfilePage({
             className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-semibold text-white hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
-              <RiBarChartBoxFill className="h-4 w-4 text-emerald-400" />
+              <FcStatistics className="h-5 w-5" />
               Game statistics
             </span>
-            <RiArrowRightSLine
-              className={`h-4 w-4 text-gray-500 transition-transform ${showStats ? 'rotate-90' : ''}`}
+            <FaChevronRight
+              className={`h-3.5 w-3.5 text-gray-500 transition-transform ${showStats ? 'rotate-90' : ''}`}
             />
           </button>
 
@@ -369,9 +373,9 @@ export default function ProfilePage({
           >
             <span className="flex items-center gap-3">
               {soundEnabled ? (
-                <RiVolumeUpFill className="h-4 w-4 text-emerald-400" />
+                <FaVolumeHigh className="h-4 w-4 text-emerald-400" />
               ) : (
-                <RiVolumeMuteFill className="h-4 w-4 text-gray-500" />
+                <FaVolumeXmark className="h-4 w-4 text-gray-500" />
               )}
               Sound &amp; Alerts
             </span>
@@ -386,10 +390,10 @@ export default function ProfilePage({
             className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-semibold text-white hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
-              <RiBookOpenFill className="h-4 w-4 text-gray-300" />
+              <FcOnlineSupport className="h-5 w-5" />
               Notification &amp; Rules
             </span>
-            <RiArrowRightSLine className="h-4 w-4 text-gray-500" />
+            <FaChevronRight className="h-3.5 w-3.5 text-gray-500" />
           </button>
 
           <button
@@ -398,7 +402,7 @@ export default function ProfilePage({
             className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-bold text-rose-400 hover:bg-rose-500/10"
           >
             <span className="flex items-center gap-3">
-              <RiLogoutBoxRLine className="h-4 w-4" />
+              <FaRightFromBracket className="h-4 w-4" />
               Log out
             </span>
           </button>

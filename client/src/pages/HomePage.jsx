@@ -1,6 +1,6 @@
 import React from 'react';
-import { Clock, ArrowRight } from 'lucide-react';
-import { RiVipCrownFill, RiTeamFill } from '@remixicon/react';
+import { FaClock, FaArrowRight, FaTrophy } from 'react-icons/fa6';
+import { FcVip, FcConferenceCall } from 'react-icons/fc';
 import { useApp } from '../context/AppContext';
 import { formatRupees } from '../utils/api';
 import { playTone } from '../utils/sound';
@@ -103,7 +103,7 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-black/20 p-3 flex flex-col justify-between">
                   <div className="flex justify-end">
                     <span className="inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-400 tabular-nums">
-                      <Clock className="h-3 w-3" />
+                      <FaClock className="h-3 w-3" />
                       {mins}:{secs}
                     </span>
                   </div>
@@ -133,15 +133,15 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
           className="absolute inset-0 h-full w-full object-cover opacity-45"
         />
         <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300">
-            <RiVipCrownFill className="h-5 w-5" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#121316]/80">
+            <FcVip className="h-6 w-6" />
           </div>
           <div>
             <p className="text-xs font-extrabold text-amber-300">Dubai VIP Club &amp; Daily Streak</p>
             <p className="text-[11px] text-gray-200">Up to 1.00% rebate, monthly salary &amp; ₹3,000 bonus</p>
           </div>
         </div>
-        <ArrowRight className="relative z-10 h-4 w-4 text-amber-300" />
+        <FaArrowRight className="relative z-10 h-4 w-4 text-amber-300" />
       </button>
 
       {/* Refer & Earn Banner */}
@@ -154,20 +154,21 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
         className="flex w-full items-center justify-between rounded-xl bg-[#1b1d22] p-3.5 text-left hover:bg-[#22252c] transition"
       >
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-            <RiTeamFill className="h-5 w-5" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#121316]">
+            <FcConferenceCall className="h-6 w-6" />
           </div>
           <div>
             <p className="text-xs font-extrabold text-white">Refer &amp; Earn Agent Program</p>
-            <p className="text-[11px] text-gray-400">Get ₹50 per invite + 1.0% lifetime bet commission</p>
+            <p className="text-[11px] text-emerald-400 font-semibold">Get ₹250 per invite + 3.0% lifetime bet commission</p>
           </div>
         </div>
-        <ArrowRight className="h-4 w-4 text-emerald-400" />
+        <FaArrowRight className="h-4 w-4 text-emerald-400" />
       </button>
 
       {/* Clean Winners List */}
       <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-[#262930]">
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[#262930]">
+          <FaTrophy className="h-3.5 w-3.5 text-amber-400" />
           <span className="text-xs font-bold text-gray-300">Recent Payouts</span>
         </div>
         <div className="divide-y divide-[#262930]">

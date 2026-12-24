@@ -37,7 +37,7 @@ router.post('/register', (req, res) => {
 
   const now = Date.now();
   const hash = bcrypt.hashSync(String(password), 10);
-  const bonusPaise = 1000; // ₹10.00 welcome bonus for new signups (playable after ₹200 deposit)
+  const bonusPaise = referredBy ? 5000 : 1000; // ₹50 welcome credit when invited, ₹10 standard
   const myReferralCode = generateReferralCode();
 
   const user = runAtomic(() => {

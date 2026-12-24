@@ -1,20 +1,20 @@
 import React from 'react';
 import {
-  RiFlashlightFill,
-  RiTimeFill,
-  RiFireFill,
-  RiVipCrownFill,
-  RiBookOpenFill,
-} from '@remixicon/react';
+  FaBolt,
+  FaClock,
+  FaFireFlameCurved,
+  FaCrown,
+  FaBookOpen,
+} from 'react-icons/fa6';
 import NumberBall from './NumberBall';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
 
 const ROOM_LIST = [
-  { key: '30s', line1: 'WinGo', line2: '30sec', icon: RiFlashlightFill },
-  { key: '1m', line1: 'WinGo', line2: '1Min', icon: RiFireFill },
-  { key: '3m', line1: 'WinGo', line2: '3Min', icon: RiTimeFill },
-  { key: '5m', line1: 'WinGo', line2: '5Min', icon: RiVipCrownFill },
+  { key: '30s', line1: 'WinGo', line2: '30sec', icon: FaBolt },
+  { key: '1m', line1: 'WinGo', line2: '1Min', icon: FaFireFlameCurved },
+  { key: '3m', line1: 'WinGo', line2: '3Min', icon: FaClock },
+  { key: '5m', line1: 'WinGo', line2: '5Min', icon: FaCrown },
 ];
 
 const TimerBanner = React.memo(function TimerBanner({ recentRounds, onOpenHowToPlay }) {
@@ -71,7 +71,7 @@ const TimerBanner = React.memo(function TimerBanner({ recentRounds, onOpenHowToP
                 }}
                 className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
               >
-                <RiBookOpenFill className="h-3 w-3 text-emerald-400" />
+                <FaBookOpen className="h-3 w-3 text-emerald-400" />
                 <span>Rules</span>
               </button>
               <span className="text-xs font-bold text-emerald-400">

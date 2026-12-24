@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  RiWallet3Fill,
-  RiRefreshLine,
-  RiArrowDownCircleFill,
-  RiArrowUpCircleFill,
-  RiLock2Fill,
-} from '@remixicon/react';
+  FcDonate,
+  FcLock,
+} from 'react-icons/fc';
+import {
+  FaRotate,
+  FaCircleArrowDown,
+  FaCircleArrowUp,
+} from 'react-icons/fa6';
 import { useApp } from '../context/AppContext';
 import { formatRupees } from '../utils/api';
 import { playTone } from '../utils/sound';
@@ -45,7 +47,7 @@ const WalletCard = React.memo(function WalletCard({ onOpenDeposit, onOpenWithdra
               onClick={onOpenLedger}
               className="flex items-center gap-1.5 text-xs font-medium text-gray-300 hover:text-emerald-400 transition"
             >
-              <RiWallet3Fill className="h-4 w-4 text-emerald-400" />
+              <FcDonate className="h-4 w-4" />
               <span>Wallet Balance</span>
             </button>
             <div className="mt-1 flex items-center gap-2">
@@ -60,16 +62,16 @@ const WalletCard = React.memo(function WalletCard({ onOpenDeposit, onOpenWithdra
                 type="button"
                 onClick={handleRefresh}
                 title="Refresh balance"
-                className="rounded-full bg-white/10 p-1 text-gray-300 hover:bg-white/20 hover:text-white transition"
+                className="rounded-full bg-white/10 p-1.5 text-gray-300 hover:bg-white/20 hover:text-white transition"
               >
-                <RiRefreshLine className={`h-4 w-4 ${spinning ? 'animate-spin text-emerald-400' : ''}`} />
+                <FaRotate className={`h-3.5 w-3.5 ${spinning ? 'animate-spin text-emerald-400' : ''}`} />
               </button>
             </div>
           </div>
 
           {wallet?.locked_balance > 0 ? (
             <div className="flex items-center gap-1.5 rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-right">
-              <RiLock2Fill className="h-3.5 w-3.5 text-amber-400" />
+              <FcLock className="h-4 w-4" />
               <div>
                 <p className="text-[10px] text-amber-300 leading-none">Locked</p>
                 <p className="mt-0.5 text-xs font-bold text-amber-200 tabular-nums">
@@ -98,7 +100,7 @@ const WalletCard = React.memo(function WalletCard({ onOpenDeposit, onOpenWithdra
             }}
             className="flex items-center justify-center gap-1.5 rounded-lg bg-[#e11d48] py-2.5 text-xs font-bold text-white hover:bg-[#be123c] active:scale-[0.98] transition"
           >
-            <RiArrowUpCircleFill className="h-4 w-4" />
+            <FaCircleArrowUp className="h-4 w-4" />
             <span>Withdraw</span>
           </button>
           <button
@@ -109,7 +111,7 @@ const WalletCard = React.memo(function WalletCard({ onOpenDeposit, onOpenWithdra
             }}
             className="flex items-center justify-center gap-1.5 rounded-lg bg-[#16a34a] py-2.5 text-xs font-bold text-white hover:bg-[#15803d] active:scale-[0.98] transition"
           >
-            <RiArrowDownCircleFill className="h-4 w-4" />
+            <FaCircleArrowDown className="h-4 w-4" />
             <span>Deposit</span>
           </button>
         </div>

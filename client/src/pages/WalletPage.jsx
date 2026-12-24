@@ -1,17 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import {
-  RiArrowDownCircleFill,
-  RiBankFill,
-  RiQrCodeFill,
-  RiAddCircleFill,
-  RiCheckboxCircleFill,
-  RiCloseCircleFill,
-  RiTimeFill,
-  RiWallet3Fill,
-  RiRefreshLine,
-  RiArrowRightSLine,
-  RiFileList3Fill,
-} from '@remixicon/react';
+  FcSimCardChip,
+  FcSafe,
+  FcDocument,
+  FcApproval,
+  FcAlarmClock,
+} from 'react-icons/fc';
+import {
+  FaWallet,
+  FaCircleArrowDown,
+  FaRotate,
+  FaBuildingColumns,
+  FaQrcode,
+  FaCirclePlus,
+  FaCircleCheck,
+  FaCircleXmark,
+  FaChevronRight,
+} from 'react-icons/fa6';
+import { UpiLogo } from '../components/BrandIcons';
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
@@ -135,7 +141,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
   if (!user) {
     return (
       <div className="rounded-xl bg-[#1b1d22] border border-[#262930] p-8 text-center space-y-3">
-        <RiWallet3Fill className="mx-auto h-10 w-10 text-emerald-400" />
+        <FaWallet className="mx-auto h-10 w-10 text-emerald-400" />
         <p className="text-base font-bold text-white">Wallet &amp; Withdrawals</p>
         <p className="text-xs text-gray-400">Sign in to deposit, withdraw, and view your transaction history.</p>
         <button
@@ -180,7 +186,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
         <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/5" />
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-semibold text-gray-300">
-            <RiWallet3Fill className="h-4 w-4 text-emerald-400" />
+            <FaWallet className="h-4 w-4 text-emerald-400" />
             <span>Available balance</span>
           </div>
           <button
@@ -188,7 +194,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
             onClick={onOpenDeposit}
             className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-400"
           >
-            <RiArrowDownCircleFill className="h-3.5 w-3.5" />
+            <FaCircleArrowDown className="h-3.5 w-3.5" />
             <span>Deposit</span>
           </button>
         </div>
@@ -202,12 +208,12 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
             onClick={handleRefresh}
             className="rounded-full p-1 text-gray-400 hover:bg-white/10 hover:text-white transition"
           >
-            <RiRefreshLine className={`h-4 w-4 ${spinning ? 'animate-spin text-emerald-400' : ''}`} />
+            <FaRotate className={`h-3.5 w-3.5 ${spinning ? 'animate-spin text-emerald-400' : ''}`} />
           </button>
         </div>
 
         <div className="mt-5 flex items-center justify-between">
-          <div className="h-5 w-7 rounded bg-white/15 border border-white/20" />
+          <FcSimCardChip className="h-7 w-7" />
           <span className="font-mono text-xs tracking-widest text-gray-400">**** &nbsp;****</span>
         </div>
       </div>
@@ -216,9 +222,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
         <div className="space-y-3.5">
           {/* Fast UPI Payment Callout Banner */}
           <div className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] p-3.5 shadow">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#16a34a] font-black text-sm">
-              UPI
-            </div>
+            <UpiLogo className="h-8 w-auto shrink-0 shadow-sm" />
             <div>
               <p className="text-xs font-extrabold text-white">Fast Pay UPI</p>
               <p className="text-[11px] text-emerald-100">Supports UPI &amp; Bank IMPS for fast payouts</p>
@@ -240,8 +244,8 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                   : 'bg-[#1b1d22] border-[#262930] text-gray-400'
               }`}
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400">
-                <RiBankFill className="h-5 w-5" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#121316]">
+                <FcSafe className="h-6 w-6" />
               </div>
               <span className="text-[11px] font-bold uppercase tracking-wide">Bank Card</span>
             </button>
@@ -259,9 +263,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                   : 'bg-[#1b1d22] border-[#262930] text-gray-400'
               }`}
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#121316]">
-                <RiQrCodeFill className="h-5 w-5" />
-              </div>
+              <UpiLogo className="h-9 w-auto rounded-lg" />
               <span className="text-[11px] font-bold uppercase tracking-wide">UPI</span>
             </button>
           </div>
@@ -280,7 +282,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                 }}
                 className="flex items-center gap-1 text-xs font-bold text-emerald-400 hover:underline"
               >
-                <RiAddCircleFill className="h-4 w-4" />
+                <FaCirclePlus className="h-3.5 w-3.5" />
                 <span>{showAddAccount ? 'Cancel' : 'Add Account'}</span>
               </button>
             </div>
@@ -295,7 +297,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                       newMethod === 'upi' ? 'bg-[#16a34a] text-white' : 'bg-[#1b1d22] text-gray-300'
                     }`}
                   >
-                    <RiQrCodeFill className="h-4 w-4" /> UPI ID
+                    <FaQrcode className="h-3.5 w-3.5" /> UPI ID
                   </button>
                   <button
                     type="button"
@@ -304,7 +306,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                       newMethod === 'bank' ? 'bg-[#16a34a] text-white' : 'bg-[#1b1d22] text-gray-300'
                     }`}
                   >
-                    <RiBankFill className="h-4 w-4" /> Bank Card
+                    <FaBuildingColumns className="h-3.5 w-3.5" /> Bank Card
                   </button>
                 </div>
 
@@ -372,7 +374,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#121316] py-4 text-xs font-semibold text-gray-300 hover:text-white"
               >
-                <RiAddCircleFill className="h-4 w-4 text-emerald-400" />
+                <FaCirclePlus className="h-4 w-4 text-emerald-400" />
                 <span>Add a {methodTab === 'upi' ? 'UPI ID' : 'Bank Card'} to withdraw</span>
               </button>
             ) : (
@@ -389,7 +391,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                       }`}
                     >
                       <span className="text-xs font-bold text-white">{acc.label}</span>
-                      {selected && <RiCheckboxCircleFill className="h-4 w-4 text-emerald-400" />}
+                      {selected && <FaCircleCheck className="h-4 w-4 text-emerald-400" />}
                     </button>
                   );
                 })}
@@ -401,7 +403,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
           <div className="rounded-xl bg-[#1b1d22] border border-[#262930] px-3.5 py-3 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-2 text-gray-200">
-                <RiFileList3Fill className="h-4 w-4 text-emerald-400" />
+                <FcDocument className="h-4 w-4" />
                 <span>Need to bet before withdrawal</span>
               </span>
               {wallet?.can_withdraw === false ? (
@@ -410,7 +412,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                   onClick={onPlayNow}
                   className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-300 hover:underline"
                 >
-                  Play Now <RiArrowRightSLine className="h-4 w-4" />
+                  Play Now <FaChevronRight className="h-3.5 w-3.5" />
                 </button>
               ) : (
                 <span className="font-bold text-emerald-400">Completed</span>
@@ -437,7 +439,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
             className="rounded-2xl bg-[#1b1d22] border border-[#262930] p-4 space-y-3.5"
           >
             <div className="flex items-center gap-2 text-sm font-extrabold text-white">
-              <RiWallet3Fill className="h-4 w-4 text-emerald-400" />
+              <FaWallet className="h-4 w-4 text-emerald-400" />
               <span>Withdraw Amount</span>
             </div>
 
@@ -511,11 +513,11 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                   <div key={w.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
                     <div className="flex items-center gap-2.5">
                       {w.status === 'completed' ? (
-                        <RiCheckboxCircleFill className="h-4 w-4 text-emerald-400" />
+                        <FcApproval className="h-5 w-5" />
                       ) : w.status === 'pending' ? (
-                        <RiTimeFill className="h-4 w-4 text-amber-400" />
+                        <FcAlarmClock className="h-5 w-5" />
                       ) : (
-                        <RiCloseCircleFill className="h-4 w-4 text-rose-400" />
+                        <FaCircleXmark className="h-4 w-4 text-rose-400" />
                       )}
                       <div>
                         <p className="font-semibold text-white">{w.note}</p>

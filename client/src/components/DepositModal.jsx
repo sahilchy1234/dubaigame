@@ -12,6 +12,7 @@ import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
 import { useEscapeClose } from '../utils/useModalDismiss';
+import { UpiLogo } from './BrandIcons';
 
 const PRESET_AMOUNTS = [999, 1999, 2999, 4999, 9999, 19999];
 const UPI_ID = 'choudhury07@fam';
@@ -99,8 +100,8 @@ export default function DepositModal({ onClose, onSuccess }) {
     >
       <div className="max-h-[90vh] w-full max-w-[400px] overflow-y-auto no-scrollbar rounded-xl bg-[#1b1d22] border border-[#262930] animate-modal-pop">
         <div className="flex items-center justify-between bg-[#16a34a] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <RiQrCodeFill className="h-4 w-4 text-white" />
+          <div className="flex items-center gap-2.5">
+            <UpiLogo className="h-5 w-auto rounded" />
             <h3 className="text-sm font-extrabold text-white">UPI Deposit</h3>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg bg-black/25 p-1 text-white">

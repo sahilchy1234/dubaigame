@@ -528,6 +528,13 @@ router.post('/withdraw', (req, res) => {
   }
 });
 
+const REFERRAL_MILESTONES = [
+  { count: 3, rewardPaise: 50000, label: '3 Qualified Friends' },
+  { count: 5, rewardPaise: 100000, label: '5 Qualified Friends' },
+  { count: 10, rewardPaise: 250000, label: '10 Qualified Friends' },
+  { count: 25, rewardPaise: 750000, label: '25 Qualified Friends' },
+];
+
 function buildReferralSnapshot(uid) {
   const userRow = db.prepare('SELECT id, referral_code FROM users WHERE id = ?').get(uid);
   const todayStart = getTodayStartTs();
@@ -570,8 +577,21 @@ function buildReferralSnapshot(uid) {
     )
     .all(uid);
 
+  const claimedMilestones = db
+    .prepare(
+      "SELECT source_amount FROM referral_commissions WHERE referrer_id = ? AND source_type = 'milestone'"
+    )
+    .all(uid)
+    .map((r) => Number(r.source_amount));
+
   const qualifiedDepositors = l1Users.filter((u) => u.real_deposited >= 99900).length;
   const teamWageredPaise = l1Users.reduce((sum, u) => sum + u.total_wagered, 0);
+
+  const milestones = REFERRAL_MILESTONES.map((m) => ({
+    ...m,
+    unlocked: qualifiedDepositors >= m.count,
+    claimed: claimedMilestones.includes(m.count),
+  }));
 
   return {
     referralCode: userRow?.referral_code || '',
@@ -583,6 +603,14 @@ function buildReferralSnapshot(uid) {
     claimedPaise: commAgg.total_claimed,
     claimablePaise: commAgg.claimable,
     todayEarnedPaise: commAgg.today_earned,
+    rates: {
+      friendSignupPaise: 5000,
+      l1DepositBonusPaise: 25000,
+      l2DepositBonusPaise: 5000,
+      l1BetRate: 0.03,
+      l2BetRate: 0.01,
+    },
+    milestones,
     invitedUsers: l1Users.map((u) => ({
       id: u.id,
       username: u.username,
@@ -596,6 +624,72 @@ function buildReferralSnapshot(uid) {
 
 router.get('/referral', (req, res) => {
   res.json({ referral: buildReferralSnapshot(req.user.id) });
+});
+
+router.post('/referral/claim-milestone', (req, res) => {
+  const uid = req.user.id;
+  const targetCount = Number(req.body?.targetCount);
+  const milestone = REFERRAL_MILESTONES.find((m) => m.count === targetCount);
+  if (!milestone) {
+    return res.status(400).json({ error: 'Invalid referral milestone' });
+  }
+
+  const now = Date.now();
+  try {
+    const result = runAtomic(() => {
+      const snap = buildReferralSnapshot(uid);
+      if (snap.qualifiedDepositors < milestone.count) {
+        throw new Error('NOT_ELIGIBLE');
+      }
+      const already = db
+        .prepare(
+          "SELECT id FROM referral_commissions WHERE referrer_id = ? AND source_type = 'milestone' AND source_amount = ?"
+        )
+        .get(uid, milestone.count);
+      if (already) {
+        throw new Error('ALREADY_CLAIMED');
+      }
+
+      db.prepare(
+        `INSERT INTO referral_commissions (referrer_id, referred_user_id, level, source_type, source_amount, commission_amount, claimed, created_at)
+         VALUES (?, ?, 1, 'milestone', ?, ?, 1, ?)`
+      ).run(uid, uid, milestone.count, milestone.rewardPaise, now);
+
+      db.prepare('UPDATE wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?').run(
+        milestone.rewardPaise,
+        now,
+        uid
+      );
+
+      db.prepare(
+        `INSERT INTO transactions (user_id, type, amount, status, method, reference_id, note, created_at, updated_at)
+         VALUES (?, 'deposit', ?, 'completed', 'referral', ?, ?, ?, ?)`
+      ).run(
+        uid,
+        milestone.rewardPaise,
+        `REFMS-${uid}-${milestone.count}-${now}`,
+        `Agent milestone reward (${milestone.count} qualified invites)`,
+        now,
+        now
+      );
+
+      return {
+        wallet: getWallet(uid),
+        claimedPaise: milestone.rewardPaise,
+        referral: buildReferralSnapshot(uid),
+      };
+    });
+
+    res.json(result);
+  } catch (err) {
+    if (err.message === 'NOT_ELIGIBLE') {
+      return res.status(400).json({ error: `Invite ${milestone.count} qualified depositors (₹999+) to unlock` });
+    }
+    if (err.message === 'ALREADY_CLAIMED') {
+      return res.status(400).json({ error: 'Milestone reward already claimed' });
+    }
+    throw err;
+  }
 });
 
 router.post('/referral/claim', (req, res) => {

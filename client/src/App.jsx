@@ -1,17 +1,19 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  RiHome5Fill,
-  RiHeadphoneFill,
-  RiShieldCheckFill,
-  RiLoginBoxFill,
-  RiGamepadFill,
-  RiWallet3Fill,
-  RiUser3Fill,
-  RiVolumeUpFill,
-  RiVolumeMuteFill,
-  RiVipCrownFill,
-  RiTeamFill,
-} from '@remixicon/react';
+  FcHome,
+  FcCalendar,
+  FcConferenceCall,
+  FcBusinessman,
+  FcOnlineSupport,
+  FcAdvertising,
+} from 'react-icons/fc';
+import {
+  FaDice,
+  FaShieldHalved,
+  FaRightToBracket,
+  FaVolumeHigh,
+  FaVolumeXmark,
+} from 'react-icons/fa6';
 import { AppProvider, useApp } from './context/AppContext';
 import { apiFetch, formatRupees } from './utils/api';
 import { playTone } from './utils/sound';
@@ -45,11 +47,11 @@ function PageFallback() {
 }
 
 const NAV_ITEMS = [
-  { key: 'home', label: 'Home', icon: RiHome5Fill },
-  { key: 'activity', label: 'Activity', icon: RiVipCrownFill },
-  { key: 'game', label: 'WinGo', icon: RiGamepadFill, isCenter: true },
-  { key: 'referral', label: 'Promotion', icon: RiTeamFill },
-  { key: 'profile', label: 'Account', icon: RiUser3Fill },
+  { key: 'home', label: 'Home', icon: FcHome },
+  { key: 'activity', label: 'Activity', icon: FcCalendar },
+  { key: 'game', label: 'WinGo', icon: FaDice, isCenter: true },
+  { key: 'referral', label: 'Promotion', icon: FcConferenceCall },
+  { key: 'profile', label: 'Account', icon: FcBusinessman },
 ];
 
 function GameShell() {
@@ -286,7 +288,7 @@ function GameShell() {
                 onClick={openAdminPage}
                 className="flex items-center gap-1 rounded-lg bg-purple-500/20 px-2.5 py-1 text-xs font-bold text-purple-300 hover:bg-purple-500/30 transition"
               >
-                <RiShieldCheckFill className="h-3.5 w-3.5" />
+                <FaShieldHalved className="h-3.5 w-3.5" />
                 <span>Admin</span>
               </button>
             )}
@@ -297,7 +299,7 @@ function GameShell() {
                   onClick={() => setPage('profile')}
                   className="flex items-center gap-1.5 rounded-lg bg-[#1b1d22] px-2.5 py-1 text-xs font-semibold text-gray-200 hover:text-white"
                 >
-                  {user.role === 'admin' && <RiShieldCheckFill className="h-3.5 w-3.5 text-purple-300" />}
+                  {user.role === 'admin' && <FaShieldHalved className="h-3.5 w-3.5 text-purple-300" />}
                   <span>{user.username}</span>
                 </button>
               ) : (
@@ -306,7 +308,7 @@ function GameShell() {
                   onClick={() => setShowAuth(true)}
                   className="flex items-center gap-1 rounded-lg bg-[#16a34a] px-3 py-1 text-xs font-bold text-white hover:bg-[#15803d]"
                 >
-                  <RiLoginBoxFill className="h-3.5 w-3.5" /> Login
+                  <FaRightToBracket className="h-3.5 w-3.5" /> Login
                 </button>
               ))}
             <button
@@ -315,7 +317,7 @@ function GameShell() {
               className="rounded-lg bg-[#1b1d22] p-1.5 text-gray-400 hover:text-white"
               title="Rules & Support"
             >
-              <RiHeadphoneFill className="h-4 w-4" />
+              <FcOnlineSupport className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -323,7 +325,7 @@ function GameShell() {
               className="rounded-lg bg-[#1b1d22] p-1.5 text-gray-400 hover:text-white"
               title="Toggle Sound"
             >
-              {soundEnabled ? <RiVolumeUpFill className="h-4 w-4 text-emerald-400" /> : <RiVolumeMuteFill className="h-4 w-4" />}
+              {soundEnabled ? <FaVolumeHigh className="h-4 w-4 text-emerald-400" /> : <FaVolumeXmark className="h-4 w-4" />}
             </button>
           </div>
         </header>
@@ -356,7 +358,7 @@ function GameShell() {
 
                 {/* Clean Announcement Strip */}
                 <div className="flex items-center justify-between gap-2 rounded-xl bg-[#1b1d22] border border-[#262930] px-3 py-2">
-                  <RiVolumeUpFill className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <FcAdvertising className="h-4 w-4 shrink-0" />
                   <div className="flex-1 overflow-hidden text-xs text-gray-300">
                     <div className="animate-marquee">
                       <span className="mr-8">
@@ -504,13 +506,13 @@ function GameShell() {
                   active ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-200'
                 }`}
               >
-                <div className="relative">
-                  <Icon className="h-4 w-4" />
-                  {showVipDot && (
-                    <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-rose-500" />
-                  )}
-                </div>
-                <span className="mt-1 text-[10px] font-semibold">{item.label}</span>
+                  <div className="relative flex items-center justify-center">
+                    <Icon className={`h-[18px] w-[18px] transition-opacity ${active ? 'opacity-100 scale-105' : 'opacity-75'}`} />
+                    {showVipDot && (
+                      <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-rose-500" />
+                    )}
+                  </div>
+                  <span className="mt-1 text-[10px] font-semibold">{item.label}</span>
               </button>
             );
           })}

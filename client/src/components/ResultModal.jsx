@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Trophy, XCircle, X } from 'lucide-react';
+import { FaTrophy, FaCircleXmark, FaXmark } from 'react-icons/fa6';
 import NumberBall from './NumberBall';
 import { formatRupees } from '../utils/api';
 import { useEscapeClose } from '../utils/useModalDismiss';
@@ -143,7 +143,7 @@ export default function ResultModal({ result, onClose }) {
               onClick={onClose}
               className="absolute right-3 top-3 rounded-lg bg-black/40 p-1 text-white hover:bg-black/60"
             >
-              <X className="h-4 w-4" />
+              <FaXmark className="h-4 w-4" />
             </button>
 
             <div
@@ -151,7 +151,7 @@ export default function ResultModal({ result, onClose }) {
                 isWin ? 'bg-amber-400 text-gray-900 animate-trophy-bounce' : 'bg-red-500/30 text-red-200'
               }`}
             >
-              {isWin ? <Trophy className="h-6 w-6" /> : <XCircle className="h-6 w-6" />}
+              {isWin ? <FaTrophy className="h-6 w-6" /> : <FaCircleXmark className="h-6 w-6" />}
             </div>
             <h3 className="text-lg font-black uppercase tracking-wider text-white">
               {isWin ? 'Congratulations!' : 'Sorry!'}

@@ -1,15 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  RiTeamFill,
-  RiFileCopyLine,
-  RiCheckLine,
-  RiShareForwardFill,
-  RiCoinsFill,
-  RiUserAddFill,
-  RiCheckboxCircleFill,
-  RiTimeFill,
-  RiGiftFill,
-} from '@remixicon/react';
+  FcConferenceCall,
+  FcDonate,
+  FcApproval,
+  FcAlarmClock,
+} from 'react-icons/fc';
+import {
+  FaCopy,
+  FaCheck,
+  FaShareNodes,
+  FaCoins,
+  FaUserPlus,
+  FaGift,
+  FaTrophy,
+  FaLock,
+} from 'react-icons/fa6';
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
@@ -20,6 +25,7 @@ export default function ReferralPage({ onOpenAuth }) {
   const [tab, setTab] = useState('team'); // 'team' | 'commissions'
   const [copiedType, setCopiedType] = useState('');
   const [claiming, setClaiming] = useState(false);
+  const [claimingMs, setClaimingMs] = useState(null);
 
   const loadReferral = useCallback(async () => {
     if (!user) return;
@@ -50,10 +56,10 @@ export default function ReferralPage({ onOpenAuth }) {
 
   const handleShare = async () => {
     if (!inviteLink) return;
-    const shareText = `Join me on Dubai.Game! Sign up with my invite code ${refCode} and get ₹10 bonus: ${inviteLink}`;
+    const shareText = `Join me on Dubai.Game! Sign up with my invite code ${refCode} and get ₹50 bonus: ${inviteLink}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Dubai.Game Invite', text: shareText, url: inviteLink });
+        await navigator.share({ title: 'Dubai.Game Invite (₹50 Bonus)', text: shareText, url: inviteLink });
         return;
       } catch {
         // fallback to WhatsApp
@@ -77,13 +83,31 @@ export default function ReferralPage({ onOpenAuth }) {
     }
   };
 
+  const handleClaimMilestone = async (targetCount) => {
+    setClaimingMs(targetCount);
+    try {
+      const res = await apiFetch('/api/wallet/referral/claim-milestone', {
+        method: 'POST',
+        body: JSON.stringify({ targetCount }),
+      });
+      setWallet(res.wallet);
+      setRefData(res.referral);
+      playTone('win', soundEnabled);
+      notify(`Unlocked milestone bonus: +${formatRupees(res.claimedPaise)}!`, 'success');
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setClaimingMs(null);
+    }
+  };
+
   if (!user) {
     return (
       <div className="rounded-xl bg-[#1b1d22] p-8 text-center space-y-3">
-        <RiTeamFill className="mx-auto h-10 w-10 text-amber-400" />
+        <FcConferenceCall className="mx-auto h-12 w-12" />
         <p className="text-base font-bold text-white">Dubai.Game Partner &amp; Referral Program</p>
         <p className="text-xs text-gray-400">
-          Sign in to get your personal invite link, earn ₹50 per qualified invite, and 1.0% lifetime bet commissions.
+          Sign in to get your personal invite link, earn ₹250 per qualified invite, up to ₹7,500 milestone bonuses, and 3.0% lifetime bet commissions.
         </p>
         <button
           type="button"
@@ -95,6 +119,13 @@ export default function ReferralPage({ onOpenAuth }) {
       </div>
     );
   }
+
+  const milestones = refData?.milestones || [
+    { count: 3, rewardPaise: 50000, unlocked: false, claimed: false },
+    { count: 5, rewardPaise: 100000, unlocked: false, claimed: false },
+    { count: 10, rewardPaise: 250000, unlocked: false, claimed: false },
+    { count: 25, rewardPaise: 750000, unlocked: false, claimed: false },
+  ];
 
   return (
     <div className="space-y-3.5 pb-4">
@@ -108,8 +139,8 @@ export default function ReferralPage({ onOpenAuth }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/65 to-black/30 p-4 flex flex-col justify-between">
           <div className="flex items-start justify-between">
             <div>
-              <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">
-                <RiTeamFill className="h-3 w-3" /> Agent Program
+              <span className="inline-flex items-center gap-1.5 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">
+                <FcDonate className="h-3.5 w-3.5" /> High-Bonus Agent Program
               </span>
               <p className="mt-1.5 text-xs text-gray-300">Claimable Commission</p>
               <p className="text-2xl font-black text-emerald-400 tabular-nums">
@@ -151,7 +182,7 @@ export default function ReferralPage({ onOpenAuth }) {
       {/* Invite Code & Share Box */}
       <div className="rounded-xl bg-[#1b1d22] p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-white">Your Referral Code</span>
+          <span className="text-xs font-bold text-white">Your Referral Code (Friend gets ₹50)</span>
           <button
             type="button"
             onClick={() => copyText(refCode, 'code')}
@@ -159,9 +190,9 @@ export default function ReferralPage({ onOpenAuth }) {
           >
             <span>{refCode || '...'}</span>
             {copiedType === 'code' ? (
-              <RiCheckLine className="h-3.5 w-3.5 text-emerald-400" />
+              <FaCheck className="h-3.5 w-3.5 text-emerald-400" />
             ) : (
-              <RiFileCopyLine className="h-3.5 w-3.5 text-gray-400" />
+              <FaCopy className="h-3.5 w-3.5 text-gray-400" />
             )}
           </button>
         </div>
@@ -176,7 +207,7 @@ export default function ReferralPage({ onOpenAuth }) {
             onClick={() => copyText(inviteLink, 'link')}
             className="flex items-center justify-center gap-1.5 rounded-lg bg-[#262930] py-2.5 text-xs font-bold text-white hover:bg-[#32363f]"
           >
-            <RiFileCopyLine className="h-4 w-4 text-emerald-400" />
+            <FaCopy className="h-3.5 w-3.5 text-emerald-400" />
             <span>{copiedType === 'link' ? 'Copied!' : 'Copy Link'}</span>
           </button>
           <button
@@ -184,7 +215,7 @@ export default function ReferralPage({ onOpenAuth }) {
             onClick={handleShare}
             className="flex items-center justify-center gap-1.5 rounded-lg bg-[#16a34a] py-2.5 text-xs font-bold text-white hover:bg-[#15803d]"
           >
-            <RiShareForwardFill className="h-4 w-4" />
+            <FaShareNodes className="h-3.5 w-3.5" />
             <span>Invite Friends</span>
           </button>
         </div>
@@ -214,41 +245,93 @@ export default function ReferralPage({ onOpenAuth }) {
         </div>
       </div>
 
+      {/* Agent Invite Milestones */}
+      <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#262930]">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
+            <FaTrophy className="h-3.5 w-3.5" /> Agent Invite Milestones
+          </span>
+          <span className="text-[10px] font-semibold text-gray-400">
+            {refData?.qualifiedDepositors || 0} Qualified
+          </span>
+        </div>
+        <div className="divide-y divide-[#262930]">
+          {milestones.map((m) => (
+            <div key={m.count} className="flex items-center justify-between px-4 py-3 text-xs">
+              <div>
+                <p className="font-bold text-white">Invite {m.count} Qualified Friends</p>
+                <p className="text-[11px] text-emerald-400 font-bold tabular-nums">
+                  +{formatRupees(m.rewardPaise)} Cash Bonus
+                </p>
+              </div>
+              {m.claimed ? (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-[11px] font-bold text-emerald-400">
+                  <FcApproval className="h-3.5 w-3.5" /> Claimed
+                </span>
+              ) : m.unlocked ? (
+                <button
+                  type="button"
+                  disabled={claimingMs === m.count}
+                  onClick={() => handleClaimMilestone(m.count)}
+                  className="rounded-lg bg-amber-400 px-3.5 py-1.5 text-xs font-black text-gray-950 hover:bg-amber-300 transition"
+                >
+                  {claimingMs === m.count ? '...' : 'Claim'}
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[#121316] px-2.5 py-1.5 text-[11px] font-bold text-gray-400 tabular-nums">
+                  <FaLock className="h-3 w-3" /> {refData?.qualifiedDepositors || 0}/{m.count}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Commission Structure */}
       <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
         <div className="px-4 py-2.5 border-b border-[#262930]">
-          <span className="text-xs font-bold text-gray-300">How You Earn</span>
+          <span className="text-xs font-bold text-gray-300">High-Reward Commission Rates</span>
         </div>
         <div className="divide-y divide-[#262930] text-xs">
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <RiGiftFill className="h-4 w-4 text-amber-400" />
+              <FaGift className="h-4 w-4 text-amber-400" />
               <div>
-                <p className="font-bold text-white">First Deposit Bonus</p>
-                <p className="text-[11px] text-gray-400">When your invite deposits ₹999+</p>
+                <p className="font-bold text-white">Direct Deposit Bonus (L1)</p>
+                <p className="text-[11px] text-gray-400">When your invite deposits ₹999+ (Friend gets ₹50!)</p>
               </div>
             </div>
-            <span className="font-black text-amber-300">+₹50.00</span>
+            <span className="font-black text-amber-300">+₹250.00</span>
           </div>
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <RiUserAddFill className="h-4 w-4 text-emerald-400" />
+              <FcDonate className="h-4 w-4" />
+              <div>
+                <p className="font-bold text-white">Network Deposit Bonus (L2)</p>
+                <p className="text-[11px] text-gray-400">When your invite&apos;s friend deposits ₹999+</p>
+              </div>
+            </div>
+            <span className="font-black text-emerald-400">+₹50.00</span>
+          </div>
+          <div className="flex items-center justify-between px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <FaUserPlus className="h-4 w-4 text-emerald-400" />
               <div>
                 <p className="font-bold text-white">Level 1 Bet Commission</p>
                 <p className="text-[11px] text-gray-400">On every bet by direct invites</p>
               </div>
             </div>
-            <span className="font-black text-emerald-400">1.00%</span>
+            <span className="font-black text-emerald-400">3.00%</span>
           </div>
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <RiCoinsFill className="h-4 w-4 text-purple-400" />
+              <FaCoins className="h-4 w-4 text-purple-400" />
               <div>
                 <p className="font-bold text-white">Level 2 Bet Commission</p>
                 <p className="text-[11px] text-gray-400">On bets by your invites&apos; friends</p>
               </div>
             </div>
-            <span className="font-black text-purple-300">0.30%</span>
+            <span className="font-black text-purple-300">1.00%</span>
           </div>
         </div>
       </div>
@@ -289,12 +372,12 @@ export default function ReferralPage({ onOpenAuth }) {
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-white">@{u.username}</span>
                       {u.qualified ? (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-400">
-                          <RiCheckboxCircleFill className="h-3 w-3" /> Active
+                        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-400">
+                          <FcApproval className="h-3 w-3" /> Active
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
-                          <RiTimeFill className="h-3 w-3" /> Pending ₹999
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
+                          <FcAlarmClock className="h-3 w-3" /> Pending ₹999
                         </span>
                       )}
                     </div>
@@ -322,11 +405,15 @@ export default function ReferralPage({ onOpenAuth }) {
                       L{c.level}
                     </span>
                     <span className="text-[10px] text-gray-400">
-                      {c.source_type === 'deposit_bonus' ? 'First Deposit' : 'Bet Rebate'}
+                      {c.source_type === 'deposit_bonus'
+                        ? 'Deposit Bonus'
+                        : c.source_type === 'milestone'
+                        ? `Milestone (${c.source_amount} invites)`
+                        : 'Bet Rebate'}
                     </span>
                   </div>
                   <p className="text-[10px] text-gray-500 tabular-nums">
-                    From {formatRupees(c.source_amount)}
+                    From {c.source_type === 'milestone' ? `${c.source_amount} friends` : formatRupees(c.source_amount)}
                   </p>
                 </div>
                 <div className="text-right">

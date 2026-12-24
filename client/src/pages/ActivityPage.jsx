@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { FcVip, FcCalendar, FcTodoList } from 'react-icons/fc';
 import {
   RiVipCrownFill,
   RiGiftFill,
@@ -148,9 +149,9 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
       {/* Sub-Navigation */}
       <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#1b1d22] p-1">
         {[
-          { key: 'vip', label: 'VIP Club', icon: RiVipCrownFill },
-          { key: 'daily', label: 'Daily Streak', icon: RiCalendarCheckFill },
-          { key: 'history', label: 'My Rewards', icon: RiHistoryLine },
+          { key: 'vip', label: 'VIP Club', icon: FcVip },
+          { key: 'daily', label: 'Daily Streak', icon: FcCalendar },
+          { key: 'history', label: 'My Rewards', icon: FcTodoList },
         ].map((t) => {
           const Icon = t.icon;
           const active = subTab === t.key;
