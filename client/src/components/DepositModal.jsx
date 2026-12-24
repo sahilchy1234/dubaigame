@@ -11,6 +11,7 @@ import {
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
+import { useEscapeClose } from '../utils/useModalDismiss';
 
 const PRESET_AMOUNTS = [999, 1999, 2999, 4999, 9999, 19999];
 const UPI_ID = 'choudhury07@fam';
@@ -22,6 +23,8 @@ export default function DepositModal({ onClose, onSuccess }) {
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEscapeClose(onClose);
 
   const numericAmount = Math.max(999, Math.min(100000, Number(amount) || 0));
   const upiUri = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent('Dubai.Game')}&am=${numericAmount.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Dubai.Game Wallet Deposit')}`;
@@ -84,8 +87,16 @@ export default function DepositModal({ onClose, onSuccess }) {
     }
   };
 
+  const trimmedRef = referenceId.trim();
+  const refValid = trimmedRef.length >= 6;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+    >
       <div className="max-h-[90vh] w-full max-w-[400px] overflow-y-auto no-scrollbar rounded-xl bg-[#1b1d22] border border-[#262930] animate-modal-pop">
         <div className="flex items-center justify-between bg-[#16a34a] px-4 py-3">
           <div className="flex items-center gap-2">
@@ -183,9 +194,15 @@ export default function DepositModal({ onClose, onSuccess }) {
               required
               value={referenceId}
               onChange={(e) => setReferenceId(e.target.value)}
-              placeholder="Enter 12-digit UPI UTR / Ref Number"
+              placeholder="Enter 12-digit UPI UTR (e.g. 435812904512)"
               className="w-full rounded-lg bg-[#1b1d22] px-3 py-2.5 text-xs text-white outline-none"
             />
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-gray-500">Find 12-digit UTR in your UPI payment receipt</span>
+              <span className={refValid ? 'font-bold text-emerald-400' : 'text-amber-300'}>
+                {refValid ? 'UTR ready' : `${trimmedRef.length}/6+ chars`}
+              </span>
+            </div>
           </div>
 
           <button

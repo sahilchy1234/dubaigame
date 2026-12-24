@@ -3,8 +3,9 @@ import { X, Plus } from 'lucide-react';
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
+import { useEscapeClose } from '../utils/useModalDismiss';
 
-export default function WithdrawModal({ onClose, onSuccess }) {
+export default function WithdrawModal({ onClose, onSuccess, onPlayNow }) {
   const { wallet, setWallet, notify, soundEnabled, user } = useApp();
   const [accounts, setAccounts] = useState([]);
   const [selectedAccountId, setSelectedAccountId] = useState('');
@@ -17,6 +18,8 @@ export default function WithdrawModal({ onClose, onSuccess }) {
   const [ifsc, setIfsc] = useState('');
   const [holderName, setHolderName] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEscapeClose(onClose);
 
   const loadAccounts = async () => {
     try {
@@ -90,9 +93,21 @@ export default function WithdrawModal({ onClose, onSuccess }) {
     }
   };
 
+  const wagerPct =
+    (wallet?.real_deposited || 0) > 0
+      ? Math.min(100, Math.round(((wallet?.total_wagered || 0) / wallet.real_deposited) * 100))
+      : wallet?.can_withdraw
+      ? 100
+      : 0;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]">
-      <div className="w-full max-w-[400px] rounded-2xl bg-[#25282e] border border-white/10 shadow-2xl overflow-hidden">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
+    >
+      <div className="w-full max-w-[400px] rounded-2xl bg-[#25282e] border border-white/10 shadow-2xl overflow-hidden animate-modal-pop">
         <div className="flex items-center justify-between bg-[#fb5b5b] px-4 py-3">
           <h3 className="text-base font-extrabold text-white">Withdraw Funds</h3>
           <button type="button" onClick={onClose} className="rounded-full bg-black/20 p-1 text-white">
@@ -121,13 +136,33 @@ export default function WithdrawModal({ onClose, onSuccess }) {
           </div>
 
           {wallet && wallet.can_withdraw === false && (
-            <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200">
-              <p className="font-bold text-amber-300">Need to bet before withdrawal</p>
-              <p className="mt-0.5 text-[11px]">
-                {wallet.total_wagered === 0
-                  ? 'Place at least one bet in WinGo before requesting a withdrawal.'
-                  : `Bet ${formatRupees(wallet.remaining_wager || 0)} more to unlock withdrawals (1x deposit turnover).`}
-              </p>
+            <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="font-bold text-amber-300">Need to bet before withdrawal</p>
+                <span className="text-[11px] font-bold text-amber-200 tabular-nums">{wagerPct}%</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/40">
+                <div className="h-full bg-amber-400 transition-all" style={{ width: `${Math.max(4, wagerPct)}%` }} />
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px]">
+                  {wallet.total_wagered === 0
+                    ? 'Place at least one bet in WinGo.'
+                    : `Bet ${formatRupees(wallet.remaining_wager || 0)} more (1x turnover).`}
+                </p>
+                {onPlayNow && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onPlayNow();
+                    }}
+                    className="shrink-0 rounded-md bg-amber-400 px-2.5 py-1 text-[10px] font-black text-gray-950 hover:bg-amber-300"
+                  >
+                    Play Now
+                  </button>
+                )}
+              </div>
             </div>
           )}
 

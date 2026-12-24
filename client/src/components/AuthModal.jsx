@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { RiCloseLine } from '@remixicon/react';
 import { apiFetch } from '../utils/api';
 import { useApp } from '../context/AppContext';
+import { useEscapeClose } from '../utils/useModalDismiss';
 
 export default function AuthModal({ onClose }) {
   const { loginSuccess, notify } = useApp();
@@ -11,6 +12,8 @@ export default function AuthModal({ onClose }) {
   const [password, setPassword] = useState('');
   const [referralCode, setReferralCode] = useState(() => localStorage.getItem('dubaigame_ref') || '');
   const [loading, setLoading] = useState(false);
+
+  useEscapeClose(onClose);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,7 +37,12 @@ export default function AuthModal({ onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+    >
       <div className="w-full max-w-[390px] rounded-xl bg-[#1b1d22] border border-[#262930] overflow-hidden animate-modal-pop">
         <div className="flex items-center justify-between bg-[#16a34a] px-4 py-3">
           <h3 className="text-sm font-extrabold text-white">

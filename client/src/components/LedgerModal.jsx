@@ -2,11 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { RiCloseLine } from '@remixicon/react';
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
+import { useEscapeClose } from '../utils/useModalDismiss';
 
 export default function LedgerModal({ onClose }) {
   const { user } = useApp();
   const [filter, setFilter] = useState('all');
   const [txs, setTxs] = useState([]);
+
+  useEscapeClose(onClose);
 
   useEffect(() => {
     if (!user) return;
@@ -16,8 +19,13 @@ export default function LedgerModal({ onClose }) {
   }, [user, filter]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div className="flex max-h-[85vh] w-full max-w-[420px] flex-col rounded-xl bg-[#1b1d22] border border-[#262930] overflow-hidden">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+    >
+      <div className="flex max-h-[85vh] w-full max-w-[420px] flex-col rounded-xl bg-[#1b1d22] border border-[#262930] overflow-hidden animate-modal-pop">
         <div className="flex items-center justify-between bg-[#16181d] px-4 py-3 border-b border-[#262930]">
           <h3 className="text-sm font-extrabold text-white">Wallet Ledger &amp; Transactions</h3>
           <button type="button" onClick={onClose} className="rounded-lg bg-black/30 p-1 text-gray-300">

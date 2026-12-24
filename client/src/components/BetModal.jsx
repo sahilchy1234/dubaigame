@@ -3,21 +3,28 @@ import { X, Minus, Plus } from 'lucide-react';
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
+import { useEscapeClose } from '../utils/useModalDismiss';
 
 const BASE_AMOUNTS = [1, 5, 10, 100, 1000];
 const QUICK_MULTS = [1, 5, 10, 20, 50, 100];
+const LAST_STAKE_KEY = 'dubaigame_last_stake';
 
 export default function BetModal({ selection, initialMultiplier, onClose, onBetPlaced, onOpenDeposit }) {
   const { activeRoom, rooms, wallet, setWallet, notify, soundEnabled, user } = useApp();
-  const [baseAmountInput, setBaseAmountInput] = useState('10');
+  const [baseAmountInput, setBaseAmountInput] = useState(
+    () => localStorage.getItem(LAST_STAKE_KEY) || '10'
+  );
   const [multiplierInput, setMultiplierInput] = useState(String(initialMultiplier || 1));
   const [agreed, setAgreed] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  useEscapeClose(onClose, Boolean(selection));
 
   if (!selection) return null;
 
   const baseAmount = Math.max(0, Number(baseAmountInput) || 0);
   const multiplier = Math.max(1, Math.floor(Number(multiplierInput) || 1));
+  const availableRupees = Math.floor((wallet?.balance || 0) / 100);
 
   const headerColor =
     selection.betValue === 'green'
@@ -33,12 +40,20 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
       : 'bg-[#16a34a]';
 
   const totalRupees = baseAmount * multiplier;
+  const totalPaise = Math.round(totalRupees * 100);
   const currentPeriod = rooms[activeRoom]?.periodId;
 
   const estMultiplier =
     selection.betType === 'number' ? 8.82 : selection.betValue === 'violet' ? 4.41 : 1.96;
 
   const needsDeposit = user && wallet && wallet.can_play === false;
+  const insufficientBalance = Boolean(user && !needsDeposit && totalPaise > (wallet?.balance || 0));
+
+  const setStake = (val) => {
+    const str = String(Math.max(1, Math.floor(Number(val) || 1)));
+    setBaseAmountInput(str);
+    localStorage.setItem(LAST_STAKE_KEY, str);
+  };
 
   const handlePlaceBet = async () => {
     if (!user) {
@@ -54,6 +69,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
       return;
     }
 
+    localStorage.setItem(LAST_STAKE_KEY, String(baseAmount));
     setSubmitting(true);
     try {
       const data = await apiFetch('/api/game/bet', {
@@ -68,7 +84,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
       });
       setWallet(data.wallet);
       playTone('bet', soundEnabled);
-      notify(`Bet placed on ${selection.betValue.toUpperCase()} (${formatRupees(Math.round(totalRupees * 100))})`, 'success');
+      notify(`Bet placed on ${selection.betValue.toUpperCase()} (${formatRupees(totalPaise)})`, 'success');
       onBetPlaced();
       onClose();
     } catch (err) {
@@ -79,7 +95,12 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75"
+    >
       <div className="w-full max-w-[430px] overflow-hidden rounded-t-2xl bg-[#1b1d22] border-t border-[#262930] animate-sheet-up">
         {/* Header */}
         <div className={`${headerColor} px-4 py-3 text-center relative`}>
@@ -97,26 +118,62 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
         </div>
 
         <div className="p-4 space-y-3.5">
-          {/* Custom Stake Input + Quick Presets */}
+          {/* Live Wallet Balance Bar */}
+          <div className="flex items-center justify-between rounded-lg bg-[#121316] px-3 py-2 text-xs">
+            <span className="text-gray-400">Available Wallet</span>
+            <span className="font-extrabold text-emerald-400 tabular-nums">
+              {formatRupees(wallet?.balance || 0)}
+            </span>
+          </div>
+
+          {/* Custom Stake Input + 1/2, 2x, MAX + Presets */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-gray-300">Stake Amount (₹)</span>
-              <div className="flex items-center rounded-lg bg-[#121316] px-2.5 py-1.5">
-                <span className="text-xs font-bold text-emerald-400 mr-1">₹</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={baseAmountInput}
-                  onChange={(e) => {
-                    const cleaned = e.target.value.replace(/[^0-9]/g, '');
-                    setBaseAmountInput(cleaned);
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-gray-300">Stake (₹)</span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setStake(Math.max(1, Math.floor(baseAmount / 2)))}
+                  className="rounded bg-[#121316] px-2 py-1 text-[10px] font-bold text-gray-300 hover:text-white"
+                >
+                  1/2
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStake(Math.max(1, baseAmount * 2))}
+                  className="rounded bg-[#121316] px-2 py-1 text-[10px] font-bold text-gray-300 hover:text-white"
+                >
+                  2x
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStake(Math.max(1, Math.floor(availableRupees / multiplier)));
                   }}
-                  onBlur={() => {
-                    if (!baseAmountInput || Number(baseAmountInput) < 1) setBaseAmountInput('1');
-                  }}
-                  placeholder="Any amount"
-                  className="w-24 bg-transparent text-right text-sm font-extrabold text-white outline-none tabular-nums"
-                />
+                  className="rounded bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-400 hover:bg-emerald-500/25"
+                >
+                  MAX
+                </button>
+                <div className="flex items-center rounded-lg bg-[#121316] px-2.5 py-1.5">
+                  <span className="text-xs font-bold text-emerald-400 mr-1">₹</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={baseAmountInput}
+                    onChange={(e) => {
+                      const cleaned = e.target.value.replace(/[^0-9]/g, '');
+                      setBaseAmountInput(cleaned);
+                      if (cleaned && Number(cleaned) >= 1) {
+                        localStorage.setItem(LAST_STAKE_KEY, cleaned);
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!baseAmountInput || Number(baseAmountInput) < 1) setStake(1);
+                    }}
+                    placeholder="Any"
+                    className="w-20 bg-transparent text-right text-sm font-extrabold text-white outline-none tabular-nums"
+                  />
+                </div>
               </div>
             </div>
             <div className="grid grid-cols-5 gap-1.5">
@@ -124,7 +181,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                 <button
                   key={amt}
                   type="button"
-                  onClick={() => setBaseAmountInput(String(amt))}
+                  onClick={() => setStake(amt)}
                   className={`rounded-lg py-1.5 text-xs font-bold tabular-nums transition ${
                     Number(baseAmountInput) === amt ? `${headerColor} text-white` : 'bg-[#121316] text-gray-300'
                   }`}
@@ -228,6 +285,31 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                 className="col-span-2 rounded-lg bg-[#16a34a] py-2.5 text-xs font-extrabold text-white hover:bg-[#15803d]"
               >
                 Deposit ₹999 to Play
+              </button>
+            </div>
+          </div>
+        ) : insufficientBalance ? (
+          <div className="border-t border-[#262930] bg-[#1b1d22] p-3.5 space-y-2 text-center">
+            <p className="text-xs font-bold text-red-400">
+              Insufficient balance for ₹{totalRupees.toLocaleString('en-IN')} bet
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg bg-[#262930] py-2.5 text-xs font-bold text-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenDeposit?.();
+                }}
+                className="col-span-2 rounded-lg bg-[#16a34a] py-2.5 text-xs font-extrabold text-white hover:bg-[#15803d]"
+              >
+                Deposit Funds
               </button>
             </div>
           </div>

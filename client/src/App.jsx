@@ -54,15 +54,19 @@ const NAV_ITEMS = [
 function GameShell() {
   const {
     user,
+    wallet,
     rooms,
     activeRoom,
     soundEnabled,
     setSoundEnabled,
     toasts,
+    notify,
     lastSettled,
     authReady,
     refreshWallet,
     wsConnected,
+    isOnline,
+    vipReadyCount,
   } = useApp();
 
   const [isAdminRoute, setIsAdminRoute] = useState(() =>
@@ -157,11 +161,23 @@ function GameShell() {
   }, [fetchRoomData]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [page]);
+
+  useEffect(() => {
     if (!lastSettled) return;
     if (lastSettled.room === activeRoom) {
       fetchRoomData();
+      const didBet = user && lastSettled.affectedUserIds?.includes(user.id);
+      if (!didBet && page === 'game') {
+        const colorName = (lastSettled.color || '').replace('_', '+').toUpperCase();
+        notify(
+          `WinGo ${lastSettled.room} Result: #${lastSettled.winning_number} • ${String(lastSettled.size).toUpperCase()} (${colorName})`,
+          'info'
+        );
+      }
     }
-  }, [lastSettled, activeRoom, fetchRoomData]);
+  }, [lastSettled, activeRoom, user, page, notify, fetchRoomData]);
 
   // Fallback: if periodId rolls over via tick or HTTP poll (e.g. missed WS round_settled), refresh history & wallet
   const currentPeriodId = rooms[activeRoom]?.periodId;
@@ -311,6 +327,13 @@ function GameShell() {
           </div>
         </header>
 
+        {/* Offline Banner */}
+        {!isOnline && (
+          <div className="bg-[#dc2626] px-3 py-1.5 text-center text-[11px] font-bold text-white">
+            You are offline — waiting for connection to resync...
+          </div>
+        )}
+
         {/* Active Page View */}
         <main className="px-3 pt-3 space-y-3 flex-1">
           <Suspense fallback={<PageFallback />}>
@@ -408,8 +431,8 @@ function GameShell() {
             {page === 'wallet' && (
               <WalletPage
                 onOpenDeposit={handleOpenDeposit}
-                onOpenWithdraw={handleOpenWithdraw}
                 onOpenAuth={() => setShowAuth(true)}
+                onPlayNow={() => setPage('game')}
               />
             )}
 
@@ -433,6 +456,8 @@ function GameShell() {
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = page === item.key;
+            const showVipDot = item.key === 'activity' && vipReadyCount > 0;
+            const showWalletDot = item.key === 'wallet' && (wallet?.locked_balance || 0) > 0;
             return (
               <button
                 key={item.key}
@@ -441,11 +466,16 @@ function GameShell() {
                   playTone('click', soundEnabled);
                   setPage(item.key);
                 }}
-                className={`flex flex-col items-center justify-center py-2.5 transition ${
+                className={`relative flex flex-col items-center justify-center py-2.5 transition active:scale-95 ${
                   active ? 'text-emerald-400' : 'text-gray-400 hover:text-gray-200'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <div className="relative">
+                  <Icon className="h-4 w-4" />
+                  {(showVipDot || showWalletDot) && (
+                    <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-amber-400" />
+                  )}
+                </div>
                 <span className="mt-1 text-[10px] font-semibold">{item.label}</span>
               </button>
             );
@@ -483,7 +513,13 @@ function GameShell() {
           />
         )}
         {showDeposit && <DepositModal onClose={() => setShowDeposit(false)} onSuccess={fetchRoomData} />}
-        {showWithdraw && <WithdrawModal onClose={() => setShowWithdraw(false)} onSuccess={fetchRoomData} />}
+        {showWithdraw && (
+          <WithdrawModal
+            onClose={() => setShowWithdraw(false)}
+            onSuccess={fetchRoomData}
+            onPlayNow={() => setPage('game')}
+          />
+        )}
         {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
         {showLedger && <LedgerModal onClose={() => setShowLedger(false)} />}
         {showHowToPlay && <HowToPlayModal onClose={() => setShowHowToPlay(false)} />}

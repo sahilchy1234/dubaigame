@@ -14,6 +14,8 @@ export function AppProvider({ children }) {
   const [lastSettled, setLastSettled] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+  const [vipReadyCount, setVipReadyCount] = useState(0);
 
   const userRef = useRef(user);
   userRef.current = user;
@@ -163,9 +165,18 @@ export function AppProvider({ children }) {
       }
     };
 
+    const onOffline = () => setIsOnline(false);
+    const onOnline = () => {
+      setIsOnline(true);
+      syncStateHttp();
+      if (userRef.current) refreshWallet();
+    };
+
     connect();
     document.addEventListener('visibilitychange', onVisibilityOrFocus);
     window.addEventListener('focus', onVisibilityOrFocus);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
 
     return () => {
       disposed = true;
@@ -174,9 +185,31 @@ export function AppProvider({ children }) {
       stopFallbackPoll();
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
       window.removeEventListener('focus', onVisibilityOrFocus);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
       if (ws) ws.close();
     };
   }, [refreshWallet]);
+
+  // Light check for claimable VIP / Daily Check-In count
+  useEffect(() => {
+    if (!user) {
+      setVipReadyCount(0);
+      return;
+    }
+    apiFetch('/api/wallet/vip')
+      .then((res) => {
+        const v = res.vip;
+        if (!v) return;
+        const cnt =
+          (v.tiers?.filter((t) => t.canClaimLevelUp).length || 0) +
+          (v.monthly?.canClaim ? 1 : 0) +
+          (v.rebate?.canClaim ? 1 : 0) +
+          (!v.checkin?.checkedInToday ? 1 : 0);
+        setVipReadyCount(cnt);
+      })
+      .catch(() => {});
+  }, [user, wallet?.balance]);
 
   const loginSuccess = useCallback((data) => {
     setToken(data.token);
@@ -210,6 +243,8 @@ export function AppProvider({ children }) {
         lastSettled,
         authReady,
         wsConnected,
+        isOnline,
+        vipReadyCount,
       }}
     >
       {children}

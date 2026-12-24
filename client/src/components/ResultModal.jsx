@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Trophy, XCircle, X } from 'lucide-react';
 import NumberBall from './NumberBall';
 import { formatRupees } from '../utils/api';
+import { useEscapeClose } from '../utils/useModalDismiss';
 
 const CONFETTI_COLORS = ['#fbbf24', '#22c55e', '#a855f7', '#ef4444', '#38bdf8', '#ffffff'];
 
@@ -86,6 +87,26 @@ function WinSprinkles() {
 }
 
 export default function ResultModal({ result, onClose }) {
+  const [secondsLeft, setSecondsLeft] = useState(5);
+  const [paused, setPaused] = useState(false);
+
+  useEscapeClose(onClose, Boolean(result));
+
+  useEffect(() => {
+    setSecondsLeft(5);
+    setPaused(false);
+  }, [result]);
+
+  useEffect(() => {
+    if (!result || paused) return;
+    if (secondsLeft <= 0) {
+      onClose();
+      return;
+    }
+    const t = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [result, paused, secondsLeft, onClose]);
+
   if (!result) return null;
 
   const { round, bets } = result;
@@ -94,9 +115,17 @@ export default function ResultModal({ result, onClose }) {
   const isWin = totalPayout > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+    >
       {isWin && <WinSprinkles />}
-      <div className="relative z-[56] w-full max-w-[360px] rounded-xl bg-[#1b1d22] overflow-hidden animate-modal-pop">
+      <div
+        onClick={() => setPaused(true)}
+        className="relative z-[56] w-full max-w-[360px] rounded-xl bg-[#1b1d22] overflow-hidden animate-modal-pop"
+      >
         {/* Graphic Header */}
         <div className="relative h-36 overflow-hidden">
           <img
@@ -188,8 +217,18 @@ export default function ResultModal({ result, onClose }) {
               isWin ? 'bg-[#16a34a] hover:bg-[#15803d]' : 'bg-[#262930] hover:bg-[#32363f]'
             }`}
           >
-            Continue Playing
+            {paused ? 'Continue Playing' : `Continue Playing (${secondsLeft}s)`}
           </button>
+          {!paused && (
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className={`h-full transition-all duration-1000 ease-linear ${
+                  isWin ? 'bg-emerald-400' : 'bg-gray-400'
+                }`}
+                style={{ width: `${(secondsLeft / 5) * 100}%` }}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

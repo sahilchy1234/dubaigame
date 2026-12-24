@@ -18,7 +18,7 @@ import { playTone } from '../utils/sound';
 
 const WITHDRAW_PRESETS = [200, 500, 1000, 2000, 5000];
 
-export default function WalletPage({ onOpenDeposit, onOpenAuth }) {
+export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
   const { user, wallet, setWallet, notify, refreshWallet, soundEnabled } = useApp();
   const [stats, setStats] = useState(null);
   const [txs, setTxs] = useState([]);
@@ -412,21 +412,41 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth }) {
                 </div>
               </div>
 
-              {wallet && wallet.can_withdraw === false && (
-                <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <p className="font-bold text-amber-300">Need to bet before withdrawal</p>
-                    <span className="text-[11px] font-bold text-amber-200 tabular-nums">
-                      {formatRupees(wallet.total_wagered || 0)} / {formatRupees(wallet.real_deposited || 0)}
-                    </span>
+              {wallet && wallet.can_withdraw === false && (() => {
+                const wagerPct =
+                  (wallet.real_deposited || 0) > 0
+                    ? Math.min(100, Math.round(((wallet.total_wagered || 0) / wallet.real_deposited) * 100))
+                    : 0;
+                return (
+                  <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-amber-300">Need to bet before withdrawal</p>
+                      <span className="text-[11px] font-bold text-amber-200 tabular-nums">
+                        {formatRupees(wallet.total_wagered || 0)} / {formatRupees(wallet.real_deposited || 0)}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/40">
+                      <div className="h-full bg-amber-400 transition-all" style={{ width: `${Math.max(4, wagerPct)}%` }} />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px]">
+                        {wallet.total_wagered === 0
+                          ? 'Place at least one bet in WinGo before requesting a withdrawal.'
+                          : `Bet ${formatRupees(wallet.remaining_wager || 0)} more to unlock withdrawals (1x deposit turnover).`}
+                      </p>
+                      {onPlayNow && (
+                        <button
+                          type="button"
+                          onClick={onPlayNow}
+                          className="shrink-0 rounded-md bg-amber-400 px-2.5 py-1 text-[10px] font-black text-gray-950 hover:bg-amber-300"
+                        >
+                          Play Now
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <p className="text-[11px]">
-                    {wallet.total_wagered === 0
-                      ? 'Place at least one bet in WinGo before requesting a withdrawal.'
-                      : `Bet ${formatRupees(wallet.remaining_wager || 0)} more to unlock withdrawals (1x deposit turnover).`}
-                  </p>
-                </div>
-              )}
+                );
+              })()}
 
               <button
                 type="submit"

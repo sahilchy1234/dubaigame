@@ -1,10 +1,17 @@
 import React from 'react';
 import { X } from 'lucide-react';
+import { useEscapeClose } from '../utils/useModalDismiss';
 
 export default function HowToPlayModal({ onClose }) {
+  useEscapeClose(onClose);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]">
-      <div className="w-full max-w-[400px] rounded-2xl bg-[#25282e] border border-white/10 shadow-2xl overflow-hidden">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
+    >
+      <div className="w-full max-w-[400px] rounded-2xl bg-[#25282e] border border-white/10 shadow-2xl overflow-hidden animate-modal-pop">
         <div className="flex items-center justify-between bg-[#18b660] px-4 py-3">
           <h3 className="text-base font-extrabold text-white">How to Play WinGo</h3>
           <button type="button" onClick={onClose} className="rounded-full bg-black/20 p-1 text-white">
