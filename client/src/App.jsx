@@ -36,6 +36,7 @@ const WalletPage = lazy(() => import('./pages/WalletPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const ReferralPage = lazy(() => import('./pages/ReferralPage'));
+const MiniGamesPage = lazy(() => import('./pages/MiniGamesPage'));
 
 function PageFallback() {
   return (
@@ -78,6 +79,12 @@ function GameShell() {
     typeof window !== 'undefined' ? window.location.pathname.startsWith('/admin') : false
   );
   const [page, setPage] = useState('game');
+  const [miniGameTab, setMiniGameTab] = useState('spin');
+
+  const openMiniGame = useCallback((tabKey = 'spin') => {
+    setMiniGameTab(tabKey);
+    setPage('minigames');
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -492,6 +499,7 @@ function GameShell() {
             {page === 'home' && (
               <HomePage
                 onNavigate={setPage}
+                onOpenMiniGame={openMiniGame}
                 onOpenDeposit={handleOpenDeposit}
                 onOpenAuth={() => setShowAuth(true)}
               />
@@ -528,6 +536,28 @@ function GameShell() {
                 </div>
 
                 <TimerBanner recentRounds={historyRounds} onOpenHowToPlay={handleOpenHowToPlay} />
+
+                {/* Instant Mini-Games Bar between countdowns */}
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { key: 'spin', label: 'Lucky Spin', sub: 'Free Daily' },
+                    { key: 'mines', label: 'Dubai Mines', sub: 'Instant 5x5' },
+                    { key: 'flip', label: 'Card Flip', sub: '1.96x–5.5x' },
+                  ].map((mg) => (
+                    <button
+                      key={mg.key}
+                      type="button"
+                      onClick={() => {
+                        playTone('click', soundEnabled);
+                        openMiniGame(mg.key);
+                      }}
+                      className="rounded-xl bg-[#1b1d22] border border-[#262930] px-2.5 py-2 text-left hover:border-emerald-500/45 transition"
+                    >
+                      <p className="text-[11px] font-extrabold text-white truncate">{mg.label}</p>
+                      <p className="text-[9px] font-semibold text-emerald-400 truncate">{mg.sub}</p>
+                    </button>
+                  ))}
+                </div>
 
                 <BettingBoard
                   selectedMultiplier={selectedMultiplier}
@@ -589,6 +619,15 @@ function GameShell() {
             )}
 
             {page === 'referral' && <ReferralPage onOpenAuth={() => setShowAuth(true)} />}
+
+            {page === 'minigames' && (
+              <MiniGamesPage
+                initialTab={miniGameTab}
+                onOpenAuth={() => setShowAuth(true)}
+                onOpenDeposit={handleOpenDeposit}
+                onBackToWinGo={() => setPage('game')}
+              />
+            )}
 
             {page === 'profile' && (
               <ProfilePage

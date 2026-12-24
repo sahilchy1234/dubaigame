@@ -117,15 +117,52 @@ export function initDb() {
     CREATE INDEX IF NOT EXISTS idx_tx_user ON transactions(user_id, id DESC);
     CREATE INDEX IF NOT EXISTS idx_tx_user_type_status ON transactions(user_id, type, status);
     CREATE INDEX IF NOT EXISTS idx_ref_referrer ON referral_commissions(referrer_id, claimed, id DESC);
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS spin_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      spin_type TEXT NOT NULL,
+      prize_paise INTEGER NOT NULL,
+      prize_label TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS mines_games (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      stake_paise INTEGER NOT NULL,
+      mine_count INTEGER NOT NULL,
+      mines_json TEXT NOT NULL,
+      revealed_json TEXT NOT NULL,
+      current_multiplier REAL NOT NULL DEFAULT 1,
+      payout_paise INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'active',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_spin_user ON spin_logs(user_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_mines_user ON mines_games(user_id, status, id DESC);
   `);
 
-  // Safe migrations for referral_code and referred_by on existing users table
+  // Safe migrations for referral_code, referred_by, and bonus_spins on existing users table
   const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!userCols.includes('referral_code')) {
     db.exec('ALTER TABLE users ADD COLUMN referral_code TEXT');
   }
   if (!userCols.includes('referred_by')) {
     db.exec('ALTER TABLE users ADD COLUMN referred_by INTEGER');
+  }
+  if (!userCols.includes('bonus_spins')) {
+    db.exec('ALTER TABLE users ADD COLUMN bonus_spins INTEGER NOT NULL DEFAULT 0');
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users(referral_code)');
 
@@ -246,6 +283,43 @@ export function getWallet(userId) {
     can_play: user?.role === 'admin' || realDepositedPaise >= 99900,
     can_withdraw: canWithdraw,
   };
+}
+
+export function getAppSetting(key, defaultValue = '') {
+  const row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get(key);
+  return row ? row.value : defaultValue;
+}
+
+export function setAppSetting(key, value) {
+  const now = Date.now();
+  db.prepare(
+    `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+  ).run(key, String(value), now);
+}
+
+export function recordBetCommissions(userId, totalPaise, now = Date.now()) {
+  const bettor = db.prepare('SELECT referred_by FROM users WHERE id = ?').get(userId);
+  if (!bettor?.referred_by) return;
+
+  const l1Comm = Math.floor(totalPaise * 0.05);
+  if (l1Comm > 0) {
+    db.prepare(
+      `INSERT INTO referral_commissions (referrer_id, referred_user_id, level, source_type, source_amount, commission_amount, claimed, created_at)
+       VALUES (?, ?, 1, 'bet_commission', ?, ?, 0, ?)`
+    ).run(bettor.referred_by, userId, totalPaise, l1Comm, now);
+  }
+
+  const l1User = db.prepare('SELECT referred_by FROM users WHERE id = ?').get(bettor.referred_by);
+  if (l1User?.referred_by) {
+    const l2Comm = Math.floor(totalPaise * 0.02);
+    if (l2Comm > 0) {
+      db.prepare(
+        `INSERT INTO referral_commissions (referrer_id, referred_user_id, level, source_type, source_amount, commission_amount, claimed, created_at)
+         VALUES (?, ?, 2, 'bet_commission', ?, ?, 0, ?)`
+      ).run(l1User.referred_by, userId, totalPaise, l2Comm, now);
+    }
+  }
 }
 
 export function runAtomic(fn) {

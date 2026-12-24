@@ -38,6 +38,8 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
   const [betHistoryPage, setBetHistoryPage] = useState(1);
   const [betHistoryData, setBetHistoryData] = useState(null);
   const [betHistoryLoading, setBetHistoryLoading] = useState(false);
+  const [grantSpinUser, setGrantSpinUser] = useState('');
+  const [grantSpinsCount, setGrantSpinsCount] = useState(1);
   const betHistoryRef = React.useRef(null);
   const reqSeqRef = React.useRef(0);
 
@@ -98,6 +100,43 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
     setTimeout(() => {
       betHistoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, 50);
+  };
+
+  const handleMiniGameSetting = async (payload) => {
+    setBusy(true);
+    try {
+      await apiFetch('/api/admin/minigames/settings', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      playTone('click', soundEnabled);
+      notify('Mini-games settings updated', 'success');
+      await loadOverview();
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGrantSpin = async (e) => {
+    e.preventDefault();
+    const target = grantSpinUser || data?.users?.[0]?.username;
+    if (!target) return;
+    setBusy(true);
+    try {
+      await apiFetch('/api/admin/minigames/grant-spin', {
+        method: 'POST',
+        body: JSON.stringify({ username: target, spins: Number(grantSpinsCount) }),
+      });
+      playTone('click', soundEnabled);
+      notify(`Granted ${grantSpinsCount} bonus spin(s) to @${target}`, 'success');
+      await loadOverview();
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSetResult = async (num, randomize = false) => {
@@ -953,6 +992,107 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
                       )}
                     </div>
                   )}
+                </div>
+
+                {/* Mini-Games Control & Profit (Spin, Mines & Card Flip) */}
+                <div className="rounded-xl bg-[#1b1d22] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold text-white">Mini-Games Control (Spin, Mines &amp; Card Flip)</h3>
+                    <span className="rounded bg-purple-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-purple-300">
+                      Mode: {data?.miniGames?.mode || 'fair'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-lg bg-[#121316] p-2">
+                      <p className="text-[10px] text-gray-400">Mines Net</p>
+                      <p className="mt-0.5 text-xs font-extrabold text-emerald-400 tabular-nums">
+                        {formatRupees((data?.miniGames?.minesWagered || 0) - (data?.miniGames?.minesWon || 0))}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#121316] p-2">
+                      <p className="text-[10px] text-gray-400">Card Flip Net</p>
+                      <p className="mt-0.5 text-xs font-extrabold text-emerald-400 tabular-nums">
+                        {formatRupees((data?.miniGames?.flipWagered || 0) - (data?.miniGames?.flipWon || 0))}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#121316] p-2">
+                      <p className="text-[10px] text-gray-400">Spin Payouts</p>
+                      <p className="mt-0.5 text-xs font-extrabold text-amber-300 tabular-nums">
+                        {formatRupees(data?.miniGames?.spinGiven || 0)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { key: 'fair', label: 'Fair RNG' },
+                      { key: 'house_protect', label: 'House Protect' },
+                      { key: 'high_reward', label: 'High Reward' },
+                    ].map((m) => (
+                      <button
+                        key={m.key}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleMiniGameSetting({ mode: m.key })}
+                        className={`rounded-lg py-2 text-[11px] font-bold transition ${
+                          (data?.miniGames?.mode || 'fair') === m.key
+                            ? 'bg-purple-600 text-white'
+                            : 'bg-[#121316] text-gray-300 hover:bg-[#262930]'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#121316] p-2.5 text-xs">
+                    <span className="text-gray-300 font-semibold">Next Lucky Spin Override:</span>
+                    <select
+                      value={data?.miniGames?.nextSpinPrize || 'auto'}
+                      onChange={(e) => handleMiniGameSetting({ nextSpinPrize: e.target.value })}
+                      className="rounded-md bg-[#1b1d22] px-2.5 py-1 text-xs font-bold text-amber-300 outline-none"
+                    >
+                      <option value="auto">Auto (Weighted)</option>
+                      <option value="0">Try Again (₹0)</option>
+                      <option value="1000">₹10</option>
+                      <option value="2000">₹20</option>
+                      <option value="5000">₹50</option>
+                      <option value="10000">₹100</option>
+                      <option value="15000">₹150</option>
+                      <option value="25000">₹250</option>
+                      <option value="50000">₹500</option>
+                    </select>
+                  </div>
+
+                  <form onSubmit={handleGrantSpin} className="flex gap-2">
+                    <select
+                      value={grantSpinUser || usersList[0]?.username || ''}
+                      onChange={(e) => setGrantSpinUser(e.target.value)}
+                      className="flex-1 rounded-lg bg-[#121316] px-2.5 py-2 text-xs font-semibold text-white outline-none"
+                    >
+                      {usersList.map((u) => (
+                        <option key={u.id} value={u.username}>
+                          @{u.username}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={grantSpinsCount}
+                      onChange={(e) => setGrantSpinsCount(e.target.value)}
+                      className="w-16 rounded-lg bg-[#121316] px-2.5 py-2 text-xs font-bold text-white outline-none tabular-nums text-center"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="rounded-lg bg-[#16a34a] px-3 py-2 text-xs font-bold text-white hover:bg-[#15803d]"
+                    >
+                      + Grant Spins
+                    </button>
+                  </form>
                 </div>
 
                 {/* Direct Admin Wallet Credit / Debit */}

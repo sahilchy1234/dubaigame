@@ -10,6 +10,7 @@ import { initDb } from './db.js';
 import { GameEngine } from './gameEngine.js';
 import authRoutes from './routes/auth.js';
 import walletRoutes from './routes/wallet.js';
+import minigamesRoutes from './routes/minigames.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createGameRouter } from './routes/game.js';
 
@@ -78,6 +79,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/wallet', walletRoutes);
+app.use('/api/minigames', minigamesRoutes);
 app.use('/api/game', createGameRouter(engine));
 app.use('/api/admin', createAdminRouter(engine));
 

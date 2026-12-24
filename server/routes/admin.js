@@ -1,5 +1,5 @@
 import express from 'express';
-import db, { grantReferralDepositBonusIfEligible, runAtomic } from '../db.js';
+import db, { getAppSetting, grantReferralDepositBonusIfEligible, runAtomic, setAppSetting } from '../db.js';
 import { ROOMS, calculatePayout } from '../gameEngine.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
@@ -99,6 +99,18 @@ export function createAdminRouter(engine) {
       )
       .all();
 
+    const miniAgg = db
+      .prepare(
+        `SELECT
+          COALESCE(SUM(CASE WHEN method = 'mines' AND type = 'bet' THEN amount ELSE 0 END), 0) AS mines_wagered,
+          COALESCE(SUM(CASE WHEN method = 'mines' AND type = 'win' THEN amount ELSE 0 END), 0) AS mines_won,
+          COALESCE(SUM(CASE WHEN method = 'card_flip' AND type = 'bet' THEN amount ELSE 0 END), 0) AS flip_wagered,
+          COALESCE(SUM(CASE WHEN method = 'card_flip' AND type = 'win' THEN amount ELSE 0 END), 0) AS flip_won,
+          COALESCE(SUM(CASE WHEN method = 'lucky_spin' AND type = 'deposit' THEN amount ELSE 0 END), 0) AS spin_given
+         FROM transactions`
+      )
+      .get();
+
     res.json({
       room,
       snapshot,
@@ -106,6 +118,15 @@ export function createAdminRouter(engine) {
       exposure,
       roundBets,
       users: usersList,
+      miniGames: {
+        mode: getAppSetting('minigames_mode', 'fair'),
+        nextSpinPrize: getAppSetting('next_spin_prize', 'auto'),
+        minesWagered: miniAgg.mines_wagered,
+        minesWon: miniAgg.mines_won,
+        flipWagered: miniAgg.flip_wagered,
+        flipWon: miniAgg.flip_won,
+        spinGiven: miniAgg.spin_given,
+      },
       platformStats: {
         totalUsers,
         totalDeposited: txAgg.total_deposited,
@@ -119,6 +140,37 @@ export function createAdminRouter(engine) {
       },
       pendingTransactions,
     });
+  });
+
+  router.post('/minigames/settings', (req, res) => {
+    const { mode, nextSpinPrize } = req.body || {};
+    if (mode && ['fair', 'house_protect', 'high_reward'].includes(mode)) {
+      setAppSetting('minigames_mode', mode);
+    }
+    if (nextSpinPrize !== undefined) {
+      const allowed = ['auto', '0', '1000', '2000', '5000', '10000', '15000', '25000', '50000'];
+      if (allowed.includes(String(nextSpinPrize))) {
+        setAppSetting('next_spin_prize', String(nextSpinPrize));
+      }
+    }
+    res.json({
+      mode: getAppSetting('minigames_mode', 'fair'),
+      nextSpinPrize: getAppSetting('next_spin_prize', 'auto'),
+    });
+  });
+
+  router.post('/minigames/grant-spin', (req, res) => {
+    const cleanUser = String(req.body?.username || '').trim().toLowerCase();
+    const spins = Number(req.body?.spins);
+    if (!cleanUser || !Number.isInteger(spins) || spins < 1 || spins > 50) {
+      return res.status(400).json({ error: 'Valid username and 1–50 spins required' });
+    }
+    const target = db.prepare('SELECT id, username FROM users WHERE username = ?').get(cleanUser);
+    if (!target) {
+      return res.status(404).json({ error: 'Player not found' });
+    }
+    db.prepare('UPDATE users SET bonus_spins = bonus_spins + ? WHERE id = ?').run(spins, target.id);
+    res.json({ username: target.username, granted: spins });
   });
 
   router.get('/users/:userId/bets', (req, res) => {

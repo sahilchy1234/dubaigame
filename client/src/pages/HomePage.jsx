@@ -1,6 +1,6 @@
 import React from 'react';
 import { FaClock, FaArrowRight, FaTrophy } from 'react-icons/fa6';
-import { FcVip, FcConferenceCall } from 'react-icons/fc';
+import { FcVip, FcConferenceCall, FcIdea, FcDonate } from 'react-icons/fc';
 import { useApp } from '../context/AppContext';
 import { formatRupees } from '../utils/api';
 import { playTone } from '../utils/sound';
@@ -19,7 +19,7 @@ const RECENT_WINNERS = [
   { user: 'Mem***653', game: 'WinGo 3Min', amount: 98000 },
 ];
 
-export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
+export default function HomePage({ onNavigate, onOpenMiniGame, onOpenDeposit, onOpenAuth }) {
   const { user, wallet, rooms, setActiveRoom, soundEnabled } = useApp();
 
   const enterRoom = (roomKey) => {
@@ -115,6 +115,51 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
               </button>
             );
           })}
+        </div>
+      </div>
+
+      {/* Instant Mini-Games Section */}
+      <div>
+        <h2 className="mb-2.5 text-xs font-bold text-gray-300">Instant Mini-Games</h2>
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenMiniGame?.('spin');
+            }}
+            className="rounded-xl bg-[#1b1d22] border border-[#262930] p-3 text-left hover:border-amber-400/50 transition"
+          >
+            <FcVip className="h-7 w-7" />
+            <p className="mt-2 text-xs font-extrabold text-white">Lucky Spin</p>
+            <p className="text-[10px] text-amber-300 font-semibold">Win up to ₹500</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenMiniGame?.('mines');
+            }}
+            className="rounded-xl bg-[#1b1d22] border border-[#262930] p-3 text-left hover:border-emerald-400/50 transition"
+          >
+            <FcIdea className="h-7 w-7" />
+            <p className="mt-2 text-xs font-extrabold text-white">Dubai Mines</p>
+            <p className="text-[10px] text-emerald-400 font-semibold">5×5 Diamonds</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenMiniGame?.('flip');
+            }}
+            className="rounded-xl bg-[#1b1d22] border border-[#262930] p-3 text-left hover:border-emerald-400/50 transition"
+          >
+            <FcDonate className="h-7 w-7" />
+            <p className="mt-2 text-xs font-extrabold text-white">Card Flip</p>
+            <p className="text-[10px] text-emerald-400 font-semibold">Instant 5.5x</p>
+          </button>
         </div>
       </div>
 
