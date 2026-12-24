@@ -21,6 +21,7 @@ import WalletCard from './components/WalletCard';
 import TimerBanner from './components/TimerBanner';
 import BettingBoard from './components/BettingBoard';
 import HistoryTabs from './components/HistoryTabs';
+import ToastStack from './components/ToastStack';
 
 const BetModal = lazy(() => import('./components/BetModal'));
 const DepositModal = lazy(() => import('./components/DepositModal'));
@@ -64,6 +65,7 @@ function GameShell() {
     setSoundEnabled,
     toasts,
     notify,
+    dismissToast,
     lastSettled,
     authReady,
     refreshWallet,
@@ -235,22 +237,7 @@ function GameShell() {
     return (
       <Suspense fallback={<div className="min-h-screen bg-[#0c0d10]" />}>
         <AdminPage onOpenAuth={() => setShowAuth(true)} onBackToGame={closeAdminPage} />
-        <div className="fixed top-14 left-1/2 z-[60] -translate-x-1/2 space-y-2 w-full max-w-[380px] px-4 pointer-events-none">
-          {toasts.map((t) => (
-            <div
-              key={t.id}
-              className={`rounded-md px-3.5 py-2 text-center text-xs font-bold border animate-row-enter ${
-                t.type === 'error'
-                  ? 'bg-[#dc2626] border-red-400 text-white'
-                  : t.type === 'success'
-                  ? 'bg-[#16a34a] border-emerald-400 text-white'
-                  : 'bg-[#1c2026] border-[#2e343e] text-white'
-              }`}
-            >
-              {t.message}
-            </div>
-          ))}
-        </div>
+        <ToastStack toasts={toasts} onDismiss={dismissToast} />
         {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
       </Suspense>
     );
@@ -519,23 +506,7 @@ function GameShell() {
         </nav>
       </div>
 
-      {/* Sharp Toast Notifications */}
-      <div className="fixed top-14 left-1/2 z-[60] -translate-x-1/2 space-y-2 w-full max-w-[380px] px-4 pointer-events-none">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`rounded-md px-3.5 py-2 text-center text-xs font-bold border animate-row-enter ${
-              t.type === 'error'
-                ? 'bg-[#dc2626] border-red-400 text-white'
-                : t.type === 'success'
-                ? 'bg-[#16a34a] border-emerald-400 text-white'
-                : 'bg-[#1c2026] border-[#2e343e] text-white'
-            }`}
-          >
-            {t.message}
-          </div>
-        ))}
-      </div>
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
       {/* Modals */}
       <Suspense fallback={null}>

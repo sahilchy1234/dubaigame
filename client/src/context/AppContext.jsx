@@ -24,13 +24,25 @@ export function AppProvider({ children }) {
   const activeRoomRef = useRef(activeRoom);
   activeRoomRef.current = activeRoom;
   const lastTickRef = useRef(null);
+  const toastTimersRef = useRef(new Map());
+
+  const dismissToast = useCallback((id) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const notify = useCallback((message, type = 'info') => {
     const id = `${Date.now()}-${Math.random()}`;
-    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
-    setTimeout(() => {
+    setToasts((prev) => [...prev.slice(-2), { id, message, type }]);
+    const timer = setTimeout(() => {
+      toastTimersRef.current.delete(id);
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3500);
+    toastTimersRef.current.set(id, timer);
   }, []);
 
   const refreshWallet = useCallback(async () => {
@@ -237,6 +249,7 @@ export function AppProvider({ children }) {
         setSoundEnabled,
         toasts,
         notify,
+        dismissToast,
         refreshWallet,
         loginSuccess,
         logout,
