@@ -3,6 +3,53 @@ import db, { getAppSetting, grantReferralDepositBonusIfEligible, runAtomic, setA
 import { ROOMS, calculatePayout } from '../gameEngine.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
+function enrichTransactionPayout(tx) {
+  if (tx.type !== 'withdraw') return tx;
+  let meta = null;
+  try {
+    meta = tx.meta_json ? JSON.parse(tx.meta_json) : null;
+  } catch {
+    meta = null;
+  }
+
+  let payout = null;
+  if (meta && (meta.upi_id || meta.account_number)) {
+    payout = {
+      method: meta.method || tx.method,
+      label: meta.label || '',
+      upi_id: meta.upi_id || null,
+      bank_name: meta.bank_name || null,
+      account_number: meta.account_number || null,
+      ifsc: meta.ifsc || null,
+      holder_name: meta.holder_name || null,
+    };
+  } else if (meta?.accountId) {
+    const acc = db
+      .prepare('SELECT method, label, upi_id, bank_name, account_number, ifsc, holder_name FROM withdraw_accounts WHERE id = ?')
+      .get(Number(meta.accountId));
+    if (acc) payout = acc;
+  }
+
+  if (!payout && tx.method === 'upi') {
+    const match = String(tx.note || '').match(/UPI\s*\(([^)]+)\)/i);
+    if (match?.[1]) {
+      payout = { method: 'upi', upi_id: match[1].trim(), label: `UPI (${match[1].trim()})` };
+    } else {
+      const latestAcc = db
+        .prepare("SELECT method, label, upi_id FROM withdraw_accounts WHERE user_id = ? AND method = 'upi' ORDER BY id DESC LIMIT 1")
+        .get(tx.user_id);
+      if (latestAcc) payout = latestAcc;
+    }
+  } else if (!payout && tx.method === 'bank') {
+    const latestBank = db
+      .prepare("SELECT method, label, bank_name, account_number, ifsc, holder_name FROM withdraw_accounts WHERE user_id = ? AND method = 'bank' ORDER BY id DESC LIMIT 1")
+      .get(tx.user_id);
+    if (latestBank) payout = latestBank;
+  }
+
+  return { ...tx, payout_details: payout };
+}
+
 export function createAdminRouter(engine, rouletteEngine) {
   const router = express.Router();
 
@@ -86,7 +133,8 @@ export function createAdminRouter(engine, rouletteEngine) {
          ORDER BY CASE WHEN t.status = 'pending' THEN 0 ELSE 1 END, t.id DESC
          LIMIT 40`
       )
-      .all();
+      .all()
+      .map(enrichTransactionPayout);
 
     const usersList = db
       .prepare(

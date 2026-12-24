@@ -13,6 +13,9 @@ import {
   RiLogoutBoxRLine,
   RiHistoryLine,
   RiCloseLine,
+  RiFileCopyLine,
+  RiCheckLine,
+  RiExternalLinkLine,
 } from '@remixicon/react';
 import NumberBall from '../components/NumberBall';
 import { apiFetch, formatRupees } from '../utils/api';
@@ -40,6 +43,7 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
   const [betHistoryLoading, setBetHistoryLoading] = useState(false);
   const [grantSpinUser, setGrantSpinUser] = useState('');
   const [grantSpinsCount, setGrantSpinsCount] = useState(1);
+  const [copiedTxId, setCopiedTxId] = useState(null);
   const betHistoryRef = React.useRef(null);
   const reqSeqRef = React.useRef(0);
 
@@ -644,8 +648,83 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
                             <p className="mt-1 text-sm font-black text-white tabular-nums">
                               {formatRupees(t.amount)}
                             </p>
-                            <p className="text-[11px] text-gray-400 truncate">{t.note}</p>
-                            <p className="text-[10px] font-mono text-gray-500">Ref: {t.reference_id}</p>
+                            {t.type === 'withdraw' && (t.payout_details?.upi_id || t.payout_details?.account_number) ? (
+                              <div className="mt-1.5 rounded-lg bg-[#121316] border border-amber-500/30 px-2.5 py-2 space-y-1">
+                                {t.payout_details.upi_id ? (
+                                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <div className="min-w-0">
+                                      <span className="text-[10px] font-bold uppercase text-amber-300">Pay to UPI: </span>
+                                      <span className="font-mono text-xs font-extrabold text-emerald-400 break-all">
+                                        {t.payout_details.upi_id}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          navigator.clipboard?.writeText(t.payout_details.upi_id);
+                                          setCopiedTxId(t.id);
+                                          notify(`Copied UPI: ${t.payout_details.upi_id}`, 'success');
+                                          setTimeout(() => setCopiedTxId(null), 1500);
+                                        }}
+                                        className="inline-flex items-center gap-1 rounded bg-[#262930] px-2 py-1 text-[10px] font-bold text-white hover:bg-[#32363f]"
+                                      >
+                                        {copiedTxId === t.id ? (
+                                          <RiCheckLine className="h-3 w-3 text-emerald-400" />
+                                        ) : (
+                                          <RiFileCopyLine className="h-3 w-3" />
+                                        )}
+                                        <span>{copiedTxId === t.id ? 'Copied' : 'Copy UPI'}</span>
+                                      </button>
+                                      {t.status === 'pending' && (
+                                        <a
+                                          href={`upi://pay?pa=${encodeURIComponent(t.payout_details.upi_id)}&pn=${encodeURIComponent(t.username)}&am=${(t.amount / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Dubai.Game ${t.reference_id}`)}`}
+                                          className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/30"
+                                        >
+                                          <RiExternalLinkLine className="h-3 w-3" /> Pay UPI
+                                        </a>
+                                      )}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <div className="text-[11px] text-gray-200 space-y-0.5">
+                                      <p>
+                                        <span className="text-[10px] font-bold uppercase text-amber-300">Bank: </span>
+                                        <span className="font-bold text-white">{t.payout_details.bank_name}</span>
+                                        {t.payout_details.holder_name && (
+                                          <span className="text-gray-400"> ({t.payout_details.holder_name})</span>
+                                        )}
+                                      </p>
+                                      <p className="font-mono text-xs font-extrabold text-emerald-400">
+                                        A/C: {t.payout_details.account_number} • IFSC: {t.payout_details.ifsc}
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const text = `${t.payout_details.account_number} (${t.payout_details.ifsc})`;
+                                        navigator.clipboard?.writeText(t.payout_details.account_number);
+                                        setCopiedTxId(t.id);
+                                        notify(`Copied A/C: ${text}`, 'success');
+                                        setTimeout(() => setCopiedTxId(null), 1500);
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded bg-[#262930] px-2 py-1 text-[10px] font-bold text-white hover:bg-[#32363f]"
+                                    >
+                                      {copiedTxId === t.id ? (
+                                        <RiCheckLine className="h-3 w-3 text-emerald-400" />
+                                      ) : (
+                                        <RiFileCopyLine className="h-3 w-3" />
+                                      )}
+                                      <span>{copiedTxId === t.id ? 'Copied' : 'Copy A/C'}</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-[11px] text-gray-400 truncate">{t.note}</p>
+                            )}
+                            <p className="mt-1 text-[10px] font-mono text-gray-500">Ref: {t.reference_id}</p>
                           </div>
 
                           {t.status === 'pending' && (

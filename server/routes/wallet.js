@@ -505,7 +505,16 @@ router.post('/withdraw', (req, res) => {
           account.method,
           ref,
           `Withdraw to ${account.label}`,
-          JSON.stringify({ accountId: account.id, label: account.label }),
+          JSON.stringify({
+            accountId: account.id,
+            method: account.method,
+            label: account.label,
+            upi_id: account.upi_id,
+            bank_name: account.bank_name,
+            account_number: account.account_number,
+            ifsc: account.ifsc,
+            holder_name: account.holder_name,
+          }),
           now,
           now
         );
