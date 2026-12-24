@@ -35,7 +35,7 @@ export default function AuthModal({ onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div className="w-full max-w-[390px] rounded-xl bg-[#1b1d22] border border-[#262930] overflow-hidden">
+      <div className="w-full max-w-[390px] rounded-xl bg-[#1b1d22] border border-[#262930] overflow-hidden animate-modal-pop">
         <div className="flex items-center justify-between bg-[#16a34a] px-4 py-3">
           <h3 className="text-sm font-extrabold text-white">
             {mode === 'login' ? 'Sign In to Dubai.Game' : 'Create Account (₹10 Bonus)'}

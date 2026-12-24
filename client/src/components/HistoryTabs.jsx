@@ -35,7 +35,8 @@ function ColorDots({ color }) {
 
 const ROW_HEIGHT = 32;
 
-export default function HistoryTabs({
+const HistoryTabs = React.memo(function HistoryTabs({
+  loading = false,
   historyRounds,
   historyPage,
   historyTotalPages,
@@ -146,9 +147,21 @@ export default function HistoryTabs({
                   <ColorDots color={r.color} />
                 </div>
               ))}
-              {historyRounds.length === 0 && (
-                <p className="py-6 text-center text-xs text-gray-500">No settled rounds yet.</p>
-              )}
+              {historyRounds.length === 0 &&
+                (loading ? (
+                  <div className="divide-y divide-[#262930]">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <div key={i} className="grid grid-cols-4 items-center px-3 py-2.5 animate-pulse">
+                        <div className="mx-auto h-3 w-20 rounded bg-white/10" />
+                        <div className="mx-auto h-4 w-4 rounded bg-white/10" />
+                        <div className="mx-auto h-3 w-10 rounded bg-white/10" />
+                        <div className="mx-auto h-3 w-3 rounded bg-white/10" />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="py-6 text-center text-xs text-gray-500">No settled rounds yet.</p>
+                ))}
             </div>
 
             {/* Pagination Footer */}
@@ -431,4 +444,6 @@ export default function HistoryTabs({
       </div>
     </div>
   );
-}
+});
+
+export default HistoryTabs;

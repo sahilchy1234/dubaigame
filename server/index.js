@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -15,6 +16,7 @@ import { createGameRouter } from './routes/game.js';
 initDb();
 
 const app = express();
+app.use(compression());
 app.use(cors());
 app.use(express.json());
 app.use('/api', (req, res, next) => {
@@ -82,9 +84,31 @@ app.use('/api/admin', createAdminRouter(engine));
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, '../client/dist');
 if (fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist));
+  app.use(
+    '/assets',
+    express.static(path.join(clientDist, 'assets'), {
+      maxAge: '1y',
+      immutable: true,
+    })
+  );
+  app.use(
+    '/images',
+    express.static(path.join(clientDist, 'images'), {
+      maxAge: '7d',
+    })
+  );
+  app.use(
+    express.static(clientDist, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })
+  );
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/ws')) return next();
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }

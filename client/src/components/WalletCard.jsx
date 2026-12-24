@@ -10,7 +10,7 @@ import { useApp } from '../context/AppContext';
 import { formatRupees } from '../utils/api';
 import { playTone } from '../utils/sound';
 
-export default function WalletCard({ onOpenDeposit, onOpenWithdraw, onOpenLedger }) {
+const WalletCard = React.memo(function WalletCard({ onOpenDeposit, onOpenWithdraw, onOpenLedger }) {
   const { user, wallet, refreshWallet, soundEnabled, notify } = useApp();
   const [spinning, setSpinning] = useState(false);
 
@@ -55,7 +55,7 @@ export default function WalletCard({ onOpenDeposit, onOpenWithdraw, onOpenLedger
             </div>
           </div>
 
-          {wallet?.locked_balance > 0 && (
+          {wallet?.locked_balance > 0 ? (
             <div className="flex items-center gap-1.5 rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-right">
               <RiLock2Fill className="h-3.5 w-3.5 text-amber-400" />
               <div>
@@ -65,7 +65,16 @@ export default function WalletCard({ onOpenDeposit, onOpenWithdraw, onOpenLedger
                 </p>
               </div>
             </div>
-          )}
+          ) : user && wallet && wallet.can_play === false ? (
+            <button
+              type="button"
+              onClick={onOpenDeposit}
+              className="rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-right hover:bg-amber-500/25 transition"
+            >
+              <p className="text-[10px] font-bold text-amber-300 leading-none">Play Locked</p>
+              <p className="mt-0.5 text-[10px] font-semibold text-amber-200">Deposit ₹999+</p>
+            </button>
+          ) : null}
         </div>
 
         <div className="mt-3.5 grid w-full grid-cols-2 gap-2.5">
@@ -95,4 +104,6 @@ export default function WalletCard({ onOpenDeposit, onOpenWithdraw, onOpenLedger
       </div>
     </div>
   );
-}
+});
+
+export default WalletCard;

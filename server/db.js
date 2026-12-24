@@ -11,6 +11,10 @@ fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
 const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
+db.pragma('synchronous = NORMAL');
+db.pragma('temp_store = MEMORY');
+db.pragma('cache_size = -16000');
+db.pragma('busy_timeout = 5000');
 db.pragma('foreign_keys = ON');
 
 export function initDb() {
@@ -109,7 +113,9 @@ export function initDb() {
     CREATE INDEX IF NOT EXISTS idx_rounds_room_status ON rounds(room, status, id DESC);
     CREATE INDEX IF NOT EXISTS idx_bets_user_room ON bets(user_id, room, id DESC);
     CREATE INDEX IF NOT EXISTS idx_bets_round ON bets(round_id);
+    CREATE INDEX IF NOT EXISTS idx_bets_round_status ON bets(round_id, status);
     CREATE INDEX IF NOT EXISTS idx_tx_user ON transactions(user_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_tx_user_type_status ON transactions(user_id, type, status);
     CREATE INDEX IF NOT EXISTS idx_ref_referrer ON referral_commissions(referrer_id, claimed, id DESC);
   `);
 

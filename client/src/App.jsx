@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   RiHome5Fill,
   RiHeadphoneFill,
   RiShieldCheckFill,
   RiLoginBoxFill,
   RiGamepadFill,
-  RiGiftFill,
   RiWallet3Fill,
   RiUser3Fill,
   RiVolumeUpFill,
@@ -19,19 +18,30 @@ import WalletCard from './components/WalletCard';
 import TimerBanner from './components/TimerBanner';
 import BettingBoard from './components/BettingBoard';
 import HistoryTabs from './components/HistoryTabs';
-import BetModal from './components/BetModal';
-import DepositModal from './components/DepositModal';
-import WithdrawModal from './components/WithdrawModal';
-import AuthModal from './components/AuthModal';
-import LedgerModal from './components/LedgerModal';
-import HowToPlayModal from './components/HowToPlayModal';
-import ResultModal from './components/ResultModal';
-import HomePage from './pages/HomePage';
-import ActivityPage from './pages/ActivityPage';
-import WalletPage from './pages/WalletPage';
-import ProfilePage from './pages/ProfilePage';
-import AdminPage from './pages/AdminPage';
-import ReferralPage from './pages/ReferralPage';
+
+const BetModal = lazy(() => import('./components/BetModal'));
+const DepositModal = lazy(() => import('./components/DepositModal'));
+const WithdrawModal = lazy(() => import('./components/WithdrawModal'));
+const AuthModal = lazy(() => import('./components/AuthModal'));
+const LedgerModal = lazy(() => import('./components/LedgerModal'));
+const HowToPlayModal = lazy(() => import('./components/HowToPlayModal'));
+const ResultModal = lazy(() => import('./components/ResultModal'));
+const HomePage = lazy(() => import('./pages/HomePage'));
+const ActivityPage = lazy(() => import('./pages/ActivityPage'));
+const WalletPage = lazy(() => import('./pages/WalletPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const ReferralPage = lazy(() => import('./pages/ReferralPage'));
+
+function PageFallback() {
+  return (
+    <div className="space-y-3 py-2 animate-pulse">
+      <div className="h-32 rounded-xl bg-[#1b1d22]" />
+      <div className="h-24 rounded-xl bg-[#1b1d22]" />
+      <div className="h-40 rounded-xl bg-[#1b1d22]" />
+    </div>
+  );
+}
 
 const NAV_ITEMS = [
   { key: 'home', label: 'Home', icon: RiHome5Fill },
@@ -52,6 +62,7 @@ function GameShell() {
     lastSettled,
     authReady,
     refreshWallet,
+    wsConnected,
   } = useApp();
 
   const [isAdminRoute, setIsAdminRoute] = useState(() =>
@@ -93,6 +104,7 @@ function GameShell() {
   const prevPeriodRef = useRef({});
 
   const [historyRounds, setHistoryRounds] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyPage, setHistoryPage] = useState(1);
   const [historyTotal, setHistoryTotal] = useState(0);
   const [chartData, setChartData] = useState(null);
@@ -112,6 +124,7 @@ function GameShell() {
   }, [activeRoom]);
 
   const fetchRoomData = useCallback(async () => {
+    setLoadingHistory(true);
     try {
       const offset = (historyPage - 1) * HISTORY_LIMIT;
       const chartOffset = (chartPage - 1) * CHART_LIMIT;
@@ -134,6 +147,8 @@ function GameShell() {
       }
     } catch {
       // ignore transient
+    } finally {
+      setLoadingHistory(false);
     }
   }, [activeRoom, historyPage, chartPage, myFilter, myAllRooms, user]);
 
@@ -179,17 +194,27 @@ function GameShell() {
       .catch(() => {});
   }, [lastSettled, user]);
 
-  const requireLoginThen = (fn) => {
-    if (!user) {
-      setShowAuth(true);
-      return;
-    }
-    fn();
-  };
+  const requireLoginThen = useCallback(
+    (fn) => {
+      if (!user) {
+        setShowAuth(true);
+        return;
+      }
+      fn();
+    },
+    [user]
+  );
+
+  const handleOpenDeposit = useCallback(() => requireLoginThen(() => setShowDeposit(true)), [requireLoginThen]);
+  const handleOpenWithdraw = useCallback(() => requireLoginThen(() => setShowWithdraw(true)), [requireLoginThen]);
+  const handleOpenLedger = useCallback(() => requireLoginThen(() => setShowLedger(true)), [requireLoginThen]);
+  const handleOpenHowToPlay = useCallback(() => setShowHowToPlay(true), []);
+  const handleSelectBet = useCallback((sel) => requireLoginThen(() => setBetSelection(sel)), [requireLoginThen]);
+  const handleToggleAllRooms = useCallback(() => setMyAllRooms((v) => !v), []);
 
   if (isAdminRoute) {
     return (
-      <>
+      <Suspense fallback={<div className="min-h-screen bg-[#0c0d10]" />}>
         <AdminPage onOpenAuth={() => setShowAuth(true)} onBackToGame={closeAdminPage} />
         <div className="fixed top-14 left-1/2 z-[60] -translate-x-1/2 space-y-2 w-full max-w-[380px] px-4 pointer-events-none">
           {toasts.map((t) => (
@@ -208,7 +233,7 @@ function GameShell() {
           ))}
         </div>
         {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
-      </>
+      </Suspense>
     );
   }
 
@@ -225,6 +250,15 @@ function GameShell() {
           >
             <span className="text-base font-black tracking-wide text-white">
               Dubai<span className="text-emerald-400">.Game</span>
+            </span>
+            <span
+              title={wsConnected ? 'Live WebSocket Connected' : 'Syncing...'}
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                wsConnected ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'
+              }`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${wsConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+              {wsConnected ? 'Live' : 'Sync'}
             </span>
           </button>
 
@@ -279,116 +313,119 @@ function GameShell() {
 
         {/* Active Page View */}
         <main className="px-3 pt-3 space-y-3 flex-1">
-          {page === 'home' && (
-            <HomePage
-              onNavigate={setPage}
-              onOpenDeposit={() => requireLoginThen(() => setShowDeposit(true))}
-              onOpenAuth={() => setShowAuth(true)}
-            />
-          )}
-
-          {page === 'game' && (
-            <>
-              <WalletCard
-                onOpenDeposit={() => requireLoginThen(() => setShowDeposit(true))}
-                onOpenWithdraw={() => requireLoginThen(() => setShowWithdraw(true))}
-                onOpenLedger={() => requireLoginThen(() => setShowLedger(true))}
+          <Suspense fallback={<PageFallback />}>
+            {page === 'home' && (
+              <HomePage
+                onNavigate={setPage}
+                onOpenDeposit={handleOpenDeposit}
+                onOpenAuth={() => setShowAuth(true)}
               />
+            )}
 
-              {/* Clean Announcement Strip */}
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-[#1b1d22] px-3 py-2">
-                <RiVolumeUpFill className="h-4 w-4 shrink-0 text-emerald-400" />
-                <div className="flex-1 overflow-hidden text-xs text-gray-300">
-                  <div className="animate-marquee">
-                    <span className="mr-8">
-                      Welcome to Dubai.Game • Instant UPI &amp; Bank Deposits • Fair-Play WinGo
-                    </span>
-                    <span className="mr-8">
-                      Welcome to Dubai.Game • Instant UPI &amp; Bank Deposits • Fair-Play WinGo
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowHowToPlay(true)}
-                  className="shrink-0 rounded-md bg-[#16a34a] px-2.5 py-1 text-[11px] font-bold text-white"
-                >
-                  Detail
-                </button>
-              </div>
+            {page === 'game' && (
+              <>
+                <WalletCard
+                  onOpenDeposit={handleOpenDeposit}
+                  onOpenWithdraw={handleOpenWithdraw}
+                  onOpenLedger={handleOpenLedger}
+                />
 
-              <TimerBanner recentRounds={historyRounds} onOpenHowToPlay={() => setShowHowToPlay(true)} />
-
-              <BettingBoard
-                selectedMultiplier={selectedMultiplier}
-                setSelectedMultiplier={setSelectedMultiplier}
-                onSelectBet={(sel) => requireLoginThen(() => setBetSelection(sel))}
-              />
-
-              {/* Active Round Bets Strip */}
-              {user && (() => {
-                const currentPeriod = rooms[activeRoom]?.periodId;
-                const liveBets = myBets.filter(
-                  (b) => b.room === activeRoom && b.period_id === currentPeriod && b.status === 'pending'
-                );
-                if (liveBets.length === 0) return null;
-                return (
-                  <div className="rounded-xl bg-[#1b1d22] px-3.5 py-2.5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-bold uppercase text-emerald-400">Live Bets:</span>
-                      {liveBets.map((b) => (
-                        <span
-                          key={b.id}
-                          className="rounded bg-[#121316] px-2 py-0.5 text-[11px] font-bold uppercase text-white tabular-nums"
-                        >
-                          {b.bet_value} • {formatRupees(b.total_amount)}
-                        </span>
-                      ))}
+                {/* Clean Announcement Strip */}
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#1b1d22] px-3 py-2">
+                  <RiVolumeUpFill className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <div className="flex-1 overflow-hidden text-xs text-gray-300">
+                    <div className="animate-marquee">
+                      <span className="mr-8">
+                        Welcome to Dubai.Game • Instant UPI &amp; Bank Deposits • Fair-Play WinGo
+                      </span>
+                      <span className="mr-8">
+                        Welcome to Dubai.Game • Instant UPI &amp; Bank Deposits • Fair-Play WinGo
+                      </span>
                     </div>
                   </div>
-                );
-              })()}
+                  <button
+                    type="button"
+                    onClick={handleOpenHowToPlay}
+                    className="shrink-0 rounded-md bg-[#16a34a] px-2.5 py-1 text-[11px] font-bold text-white"
+                  >
+                    Detail
+                  </button>
+                </div>
 
-              <HistoryTabs
-                historyRounds={historyRounds}
-                historyPage={historyPage}
-                historyTotalPages={historyTotalPages}
-                onHistoryPageChange={setHistoryPage}
-                chartData={chartData}
-                chartPage={chartPage}
-                chartTotalPages={chartTotalPages}
-                onChartPageChange={setChartPage}
-                myBets={myBets}
-                myFilter={myFilter}
-                onMyFilterChange={setMyFilter}
-                myAllRooms={myAllRooms}
-                onMyAllRoomsToggle={() => setMyAllRooms((v) => !v)}
+                <TimerBanner recentRounds={historyRounds} onOpenHowToPlay={handleOpenHowToPlay} />
+
+                <BettingBoard
+                  selectedMultiplier={selectedMultiplier}
+                  setSelectedMultiplier={setSelectedMultiplier}
+                  onSelectBet={handleSelectBet}
+                />
+
+                {/* Active Round Bets Strip */}
+                {user && (() => {
+                  const currentPeriod = rooms[activeRoom]?.periodId;
+                  const liveBets = myBets.filter(
+                    (b) => b.room === activeRoom && b.period_id === currentPeriod && b.status === 'pending'
+                  );
+                  if (liveBets.length === 0) return null;
+                  return (
+                    <div className="rounded-xl bg-[#1b1d22] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase text-emerald-400">Live Bets:</span>
+                        {liveBets.map((b) => (
+                          <span
+                            key={b.id}
+                            className="rounded bg-[#121316] px-2 py-0.5 text-[11px] font-bold uppercase text-white tabular-nums"
+                          >
+                            {b.bet_value} • {formatRupees(b.total_amount)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <HistoryTabs
+                  loading={loadingHistory}
+                  historyRounds={historyRounds}
+                  historyPage={historyPage}
+                  historyTotalPages={historyTotalPages}
+                  onHistoryPageChange={setHistoryPage}
+                  chartData={chartData}
+                  chartPage={chartPage}
+                  chartTotalPages={chartTotalPages}
+                  onChartPageChange={setChartPage}
+                  myBets={myBets}
+                  myFilter={myFilter}
+                  onMyFilterChange={setMyFilter}
+                  myAllRooms={myAllRooms}
+                  onMyAllRoomsToggle={handleToggleAllRooms}
+                />
+              </>
+            )}
+
+            {page === 'activity' && <ActivityPage onOpenAuth={() => setShowAuth(true)} onNavigate={setPage} />}
+
+            {page === 'wallet' && (
+              <WalletPage
+                onOpenDeposit={handleOpenDeposit}
+                onOpenWithdraw={handleOpenWithdraw}
+                onOpenAuth={() => setShowAuth(true)}
               />
-            </>
-          )}
+            )}
 
-          {page === 'activity' && <ActivityPage onOpenAuth={() => setShowAuth(true)} onNavigate={setPage} />}
+            {page === 'referral' && <ReferralPage onOpenAuth={() => setShowAuth(true)} />}
 
-          {page === 'wallet' && (
-            <WalletPage
-              onOpenDeposit={() => requireLoginThen(() => setShowDeposit(true))}
-              onOpenWithdraw={() => requireLoginThen(() => setShowWithdraw(true))}
-              onOpenAuth={() => setShowAuth(true)}
-            />
-          )}
-
-          {page === 'referral' && <ReferralPage onOpenAuth={() => setShowAuth(true)} />}
-
-          {page === 'profile' && (
-            <ProfilePage
-              onOpenAuth={() => setShowAuth(true)}
-              onOpenHowToPlay={() => setShowHowToPlay(true)}
-              onOpenDeposit={() => requireLoginThen(() => setShowDeposit(true))}
-              onOpenWithdraw={() => requireLoginThen(() => setShowWithdraw(true))}
-              onOpenAdmin={openAdminPage}
-              onOpenReferral={() => setPage('referral')}
-            />
-          )}
+            {page === 'profile' && (
+              <ProfilePage
+                onOpenAuth={() => setShowAuth(true)}
+                onOpenHowToPlay={handleOpenHowToPlay}
+                onOpenDeposit={handleOpenDeposit}
+                onOpenWithdraw={handleOpenWithdraw}
+                onOpenAdmin={openAdminPage}
+                onOpenReferral={() => setPage('referral')}
+              />
+            )}
+          </Suspense>
         </main>
 
         {/* Clean Fixed Bottom Navigation */}
@@ -435,21 +472,23 @@ function GameShell() {
       </div>
 
       {/* Modals */}
-      {betSelection && (
-        <BetModal
-          selection={betSelection}
-          initialMultiplier={selectedMultiplier}
-          onClose={() => setBetSelection(null)}
-          onBetPlaced={fetchRoomData}
-          onOpenDeposit={() => setShowDeposit(true)}
-        />
-      )}
-      {showDeposit && <DepositModal onClose={() => setShowDeposit(false)} onSuccess={fetchRoomData} />}
-      {showWithdraw && <WithdrawModal onClose={() => setShowWithdraw(false)} onSuccess={fetchRoomData} />}
-      {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
-      {showLedger && <LedgerModal onClose={() => setShowLedger(false)} />}
-      {showHowToPlay && <HowToPlayModal onClose={() => setShowHowToPlay(false)} />}
-      {settledResult && <ResultModal result={settledResult} onClose={() => setSettledResult(null)} />}
+      <Suspense fallback={null}>
+        {betSelection && (
+          <BetModal
+            selection={betSelection}
+            initialMultiplier={selectedMultiplier}
+            onClose={() => setBetSelection(null)}
+            onBetPlaced={fetchRoomData}
+            onOpenDeposit={() => setShowDeposit(true)}
+          />
+        )}
+        {showDeposit && <DepositModal onClose={() => setShowDeposit(false)} onSuccess={fetchRoomData} />}
+        {showWithdraw && <WithdrawModal onClose={() => setShowWithdraw(false)} onSuccess={fetchRoomData} />}
+        {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
+        {showLedger && <LedgerModal onClose={() => setShowLedger(false)} />}
+        {showHowToPlay && <HowToPlayModal onClose={() => setShowHowToPlay(false)} />}
+        {settledResult && <ResultModal result={settledResult} onClose={() => setSettledResult(null)} />}
+      </Suspense>
     </div>
   );
 }

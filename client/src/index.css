@@ -3,22 +3,32 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
-    background-color: #14161a;
+    background-color: #0c0d10;
     color: #f3f4f6;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
   }
 }
 
-/* Sharp, flat-ringed casino number discs (no glow) */
+/* Crisp, flat-ringed casino number discs (no neon glow) */
 .ball-green {
-  background: #16a34a;
-  border: 2px solid #22c55e;
+  background: linear-gradient(160deg, #22c55e 0%, #15803d 100%);
+  border: 2px solid #4ade80;
 }
 
 .ball-red {
-  background: #dc2626;
-  border: 2px solid #ef4444;
+  background: linear-gradient(160deg, #ef4444 0%, #b91c1c 100%);
+  border: 2px solid #f87171;
 }
 
 .ball-red-violet {
@@ -31,10 +41,20 @@
   border: 2px solid #c084fc;
 }
 
-/* Sharp ticket banner */
-.ticket-banner {
-  background: #1c2026;
-  border: 1px solid #2e343e;
+/* Subtle UI transitions */
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-pop {
+  animation: modalPop 0.16s ease-out;
 }
 
 /* Marquee animation */

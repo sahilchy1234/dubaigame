@@ -6,7 +6,7 @@ import { playTone } from '../utils/sound';
 
 const MULTIPLIERS = [1, 5, 10, 20, 50, 100];
 
-export default function BettingBoard({ selectedMultiplier, setSelectedMultiplier, onSelectBet }) {
+const BettingBoard = React.memo(function BettingBoard({ selectedMultiplier, setSelectedMultiplier, onSelectBet }) {
   const { activeRoom, rooms, soundEnabled } = useApp();
   const current = rooms[activeRoom] || { remaining: 30, status: 'open' };
   const isLocked = current.status === 'locked' || (current.remaining > 0 && current.remaining <= 5);
@@ -143,4 +143,6 @@ export default function BettingBoard({ selectedMultiplier, setSelectedMultiplier
       </div>
     </div>
   );
-}
+});
+
+export default BettingBoard;

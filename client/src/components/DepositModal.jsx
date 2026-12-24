@@ -86,7 +86,7 @@ export default function DepositModal({ onClose, onSuccess }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div className="max-h-[90vh] w-full max-w-[400px] overflow-y-auto no-scrollbar rounded-xl bg-[#1b1d22] border border-[#262930]">
+      <div className="max-h-[90vh] w-full max-w-[400px] overflow-y-auto no-scrollbar rounded-xl bg-[#1b1d22] border border-[#262930] animate-modal-pop">
         <div className="flex items-center justify-between bg-[#16a34a] px-4 py-3">
           <div className="flex items-center gap-2">
             <RiQrCodeFill className="h-4 w-4 text-white" />

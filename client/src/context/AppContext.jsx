@@ -13,11 +13,15 @@ export function AppProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const [lastSettled, setLastSettled] = useState(null);
   const [authReady, setAuthReady] = useState(false);
+  const [wsConnected, setWsConnected] = useState(false);
 
   const userRef = useRef(user);
   userRef.current = user;
   const soundRef = useRef(soundEnabled);
   soundRef.current = soundEnabled;
+  const activeRoomRef = useRef(activeRoom);
+  activeRoomRef.current = activeRoom;
+  const lastTickRef = useRef(null);
 
   const notify = useCallback((message, type = 'info') => {
     const id = `${Date.now()}-${Math.random()}`;
@@ -102,6 +106,7 @@ export function AppProvider({ children }) {
       if (disposed) return;
       ws = new WebSocket(wsUrl);
       ws.onopen = () => {
+        setWsConnected(true);
         stopFallbackPoll();
         clearInterval(pingTimer);
         pingTimer = setInterval(() => {
@@ -115,6 +120,13 @@ export function AppProvider({ children }) {
           const msg = JSON.parse(event.data);
           if (msg.type === 'tick' && msg.rooms) {
             setRooms(msg.rooms);
+            const cur = msg.rooms[activeRoomRef.current];
+            if (cur && cur.remaining >= 1 && cur.remaining <= 5 && lastTickRef.current !== cur.remaining) {
+              lastTickRef.current = cur.remaining;
+              playTone('tick', soundRef.current);
+            } else if (cur && cur.remaining > 5) {
+              lastTickRef.current = null;
+            }
           } else if (msg.type === 'round_settled') {
             setLastSettled({ ...msg.round, affectedUserIds: msg.affectedUserIds || [], ts: Date.now() });
             if (userRef.current && msg.affectedUserIds?.includes(userRef.current.id)) {
@@ -127,9 +139,11 @@ export function AppProvider({ children }) {
         }
       };
       ws.onerror = () => {
+        setWsConnected(false);
         startFallbackPoll();
       };
       ws.onclose = () => {
+        setWsConnected(false);
         clearInterval(pingTimer);
         startFallbackPoll();
         if (!disposed) {
@@ -195,6 +209,7 @@ export function AppProvider({ children }) {
         logout,
         lastSettled,
         authReady,
+        wsConnected,
       }}
     >
       {children}

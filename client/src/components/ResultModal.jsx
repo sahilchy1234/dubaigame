@@ -13,7 +13,7 @@ export default function ResultModal({ result, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div className="w-full max-w-[360px] rounded-xl bg-[#1b1d22] overflow-hidden">
+      <div className="w-full max-w-[360px] rounded-xl bg-[#1b1d22] overflow-hidden animate-modal-pop">
         {/* Graphic Header */}
         <div className="relative h-36 overflow-hidden">
           <img

@@ -17,12 +17,13 @@ const ROOM_LIST = [
   { key: '5m', line1: 'WinGo', line2: '5Min', icon: RiVipCrownFill },
 ];
 
-export default function TimerBanner({ recentRounds, onOpenHowToPlay }) {
+const TimerBanner = React.memo(function TimerBanner({ recentRounds, onOpenHowToPlay }) {
   const { activeRoom, setActiveRoom, rooms, soundEnabled } = useApp();
   const current = rooms[activeRoom] || { periodId: '20261220100051379', remaining: 30 };
 
   const mins = String(Math.floor((current.remaining || 0) / 60)).padStart(2, '0');
   const secs = String((current.remaining || 0) % 60).padStart(2, '0');
+  const isUrgent = (current.remaining || 0) > 0 && (current.remaining || 0) <= 5;
   const lastFive = recentRounds.slice(0, 5);
 
   return (
@@ -83,13 +84,17 @@ export default function TimerBanner({ recentRounds, onOpenHowToPlay }) {
               {lastFive.length > 0 ? (
                 lastFive.map((rnd) => <NumberBall key={rnd.period_id} num={rnd.winning_number} size="sm" />)
               ) : (
-                <span className="text-xs text-gray-500">Loading...</span>
+                [0, 1, 2, 3, 4].map((i) => (
+                  <span key={i} className="h-7 w-7 rounded-full bg-white/10 animate-pulse" />
+                ))
               )}
             </div>
           </div>
 
           <div className="flex flex-col items-end justify-between pl-2">
-            <span className="text-[11px] font-semibold text-gray-300">Time remaining</span>
+            <span className={`text-[11px] font-semibold ${isUrgent ? 'text-red-400' : 'text-gray-300'}`}>
+              {isUrgent ? 'Closing soon' : 'Time remaining'}
+            </span>
 
             <div className="my-1.5 flex items-center gap-1 tabular-nums">
               <span className="flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold text-white">
@@ -98,11 +103,11 @@ export default function TimerBanner({ recentRounds, onOpenHowToPlay }) {
               <span className="flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold text-white">
                 {mins[1]}
               </span>
-              <span className="px-0.5 text-base font-extrabold text-emerald-400">:</span>
-              <span className="flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold text-white">
+              <span className={`px-0.5 text-base font-extrabold ${isUrgent ? 'text-red-400' : 'text-emerald-400'}`}>:</span>
+              <span className={`flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold ${isUrgent ? 'text-red-400' : 'text-white'}`}>
                 {secs[0]}
               </span>
-              <span className="flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold text-white">
+              <span className={`flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold ${isUrgent ? 'text-red-400' : 'text-white'}`}>
                 {secs[1]}
               </span>
             </div>
@@ -115,4 +120,6 @@ export default function TimerBanner({ recentRounds, onOpenHowToPlay }) {
       </div>
     </div>
   );
-}
+});
+
+export default TimerBanner;
