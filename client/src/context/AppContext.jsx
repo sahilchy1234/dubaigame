@@ -12,6 +12,8 @@ export function AppProvider({ children }) {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [toasts, setToasts] = useState([]);
   const [lastSettled, setLastSettled] = useState(null);
+  const [roulette, setRoulette] = useState(null);
+  const [lastRouletteSettled, setLastRouletteSettled] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
@@ -147,6 +149,14 @@ export function AppProvider({ children }) {
             if (uid && msg.affectedUserIds?.some((id) => Number(id) === Number(uid))) {
               refreshWallet();
             }
+          } else if (msg.type === 'roulette_tick' && msg.roulette) {
+            setRoulette(msg.roulette);
+          } else if (msg.type === 'roulette_settled' && msg.round) {
+            setLastRouletteSettled({ ...msg.round, affectedUserIds: msg.affectedUserIds || [], ts: Date.now() });
+            const uid = userRef.current?.id;
+            if (uid && msg.affectedUserIds?.some((id) => Number(id) === Number(uid))) {
+              refreshWallet();
+            }
           }
         } catch {
           // ignore
@@ -254,6 +264,8 @@ export function AppProvider({ children }) {
         loginSuccess,
         logout,
         lastSettled,
+        roulette,
+        lastRouletteSettled,
         authReady,
         wsConnected,
         isOnline,

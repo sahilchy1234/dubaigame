@@ -12,7 +12,19 @@ import {
   FaWandMagicSparkles,
   FaArrowLeft,
   FaFire,
+  FaRocket,
+  FaCoins,
+  FaFutbol,
+  FaBoxOpen,
+  FaCircleDot,
 } from 'react-icons/fa6';
+import {
+  LimboPanel,
+  LadderPanel,
+  ScratchPanel,
+  ChestsPanel,
+  MiniRoulettePanel,
+} from '../components/MiniGameExtras';
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
@@ -302,13 +314,19 @@ export default function MiniGamesPage({
         )}
       </div>
 
-      {/* Mini-Game Switcher Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#1b1d22] border border-[#262930] p-1">
+      {/* Mini-Game Switcher Tabs (9 Arcade Games) */}
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#1b1d22] border border-[#262930] p-1.5">
         {[
           { key: 'spin', label: 'Lucky Spin', Icon: FcVip },
           { key: 'mines', label: 'Dubai Mines', Icon: FcIdea },
           { key: 'flip', label: 'Card Flip', Icon: FcDonate },
-        ].map(({ key, label, Icon }) => {
+          { key: 'limbo', label: 'Limbo', Icon: FaRocket, cls: 'text-amber-400' },
+          { key: 'coin', label: 'Coin Ladder', Icon: FaCoins, cls: 'text-amber-300' },
+          { key: 'penalty', label: 'Penalty', Icon: FaFutbol, cls: 'text-emerald-400' },
+          { key: 'scratch', label: 'Gold Scratch', Icon: FaWandMagicSparkles, cls: 'text-amber-300' },
+          { key: 'chests', label: 'Chests', Icon: FaBoxOpen, cls: 'text-orange-400' },
+          { key: 'roulette', label: 'Roulette 15s', Icon: FaCircleDot, cls: 'text-rose-400' },
+        ].map(({ key, label, Icon, cls }) => {
           const active = tab === key;
           return (
             <button
@@ -318,12 +336,12 @@ export default function MiniGamesPage({
                 playTone('click', soundEnabled);
                 setTab(key);
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-                active ? 'bg-[#16a34a] text-white' : 'text-gray-400 hover:text-white'
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-1.5 text-[11px] font-bold transition ${
+                active ? 'bg-[#16a34a] text-white' : 'bg-[#121316]/70 text-gray-300 hover:text-white'
               }`}
             >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span>{label}</span>
+              <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : cls || ''}`} />
+              <span className="truncate">{label}</span>
             </button>
           );
         })}
@@ -800,10 +818,29 @@ export default function MiniGamesPage({
         </div>
       )}
 
+      {tab === 'limbo' && (
+        <LimboPanel needsDeposit={needsDeposit} onOpenDeposit={onOpenDeposit} onOpenAuth={onOpenAuth} />
+      )}
+      {tab === 'coin' && (
+        <LadderPanel gameType="coin" needsDeposit={needsDeposit} onOpenDeposit={onOpenDeposit} onOpenAuth={onOpenAuth} />
+      )}
+      {tab === 'penalty' && (
+        <LadderPanel gameType="penalty" needsDeposit={needsDeposit} onOpenDeposit={onOpenDeposit} onOpenAuth={onOpenAuth} />
+      )}
+      {tab === 'scratch' && (
+        <ScratchPanel needsDeposit={needsDeposit} onOpenDeposit={onOpenDeposit} onOpenAuth={onOpenAuth} />
+      )}
+      {tab === 'chests' && (
+        <ChestsPanel needsDeposit={needsDeposit} onOpenDeposit={onOpenDeposit} onOpenAuth={onOpenAuth} />
+      )}
+      {tab === 'roulette' && (
+        <MiniRoulettePanel needsDeposit={needsDeposit} onOpenDeposit={onOpenDeposit} onOpenAuth={onOpenAuth} />
+      )}
+
       {/* Tip Banner */}
       <div className="flex items-center gap-2 rounded-xl bg-[#1b1d22] border border-[#262930] px-3.5 py-2.5 text-[11px] text-gray-400">
         <FaFire className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-        <span>Every Mines &amp; Card Flip bet also counts toward VIP Rebates, Turnover &amp; 5% Referral Commissions.</span>
+        <span>All Mini-Game bets count toward VIP Rebates, Turnover &amp; 5% Referral Commissions.</span>
       </div>
     </div>
   );

@@ -8,9 +8,10 @@ import { fileURLToPath } from 'url';
 import { WebSocketServer } from 'ws';
 import { initDb } from './db.js';
 import { GameEngine } from './gameEngine.js';
+import { MiniRouletteEngine } from './rouletteEngine.js';
 import authRoutes from './routes/auth.js';
 import walletRoutes from './routes/wallet.js';
-import minigamesRoutes from './routes/minigames.js';
+import { createMiniGamesRouter } from './routes/minigames.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createGameRouter } from './routes/game.js';
 
@@ -41,6 +42,8 @@ function broadcast(payload) {
 
 const engine = new GameEngine(broadcast);
 engine.start();
+const rouletteEngine = new MiniRouletteEngine(broadcast);
+rouletteEngine.start();
 
 wss.on('connection', (ws) => {
   ws.isAlive = true;
@@ -58,6 +61,7 @@ wss.on('connection', (ws) => {
     }
   });
   ws.send(JSON.stringify({ type: 'tick', rooms: engine.getSnapshot(), serverTime: Date.now() }));
+  ws.send(JSON.stringify({ type: 'roulette_tick', roulette: rouletteEngine.getSnapshot(), serverTime: Date.now() }));
 });
 
 const wsHeartbeat = setInterval(() => {
@@ -79,9 +83,9 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/wallet', walletRoutes);
-app.use('/api/minigames', minigamesRoutes);
+app.use('/api/minigames', createMiniGamesRouter(rouletteEngine));
 app.use('/api/game', createGameRouter(engine));
-app.use('/api/admin', createAdminRouter(engine));
+app.use('/api/admin', createAdminRouter(engine, rouletteEngine));
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, '../client/dist');

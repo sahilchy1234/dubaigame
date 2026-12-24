@@ -537,28 +537,6 @@ function GameShell() {
 
                 <TimerBanner recentRounds={historyRounds} onOpenHowToPlay={handleOpenHowToPlay} />
 
-                {/* Instant Mini-Games Bar between countdowns */}
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { key: 'spin', label: 'Lucky Spin', sub: 'Free Daily' },
-                    { key: 'mines', label: 'Dubai Mines', sub: 'Instant 5x5' },
-                    { key: 'flip', label: 'Card Flip', sub: '1.96x–5.5x' },
-                  ].map((mg) => (
-                    <button
-                      key={mg.key}
-                      type="button"
-                      onClick={() => {
-                        playTone('click', soundEnabled);
-                        openMiniGame(mg.key);
-                      }}
-                      className="rounded-xl bg-[#1b1d22] border border-[#262930] px-2.5 py-2 text-left hover:border-emerald-500/45 transition"
-                    >
-                      <p className="text-[11px] font-extrabold text-white truncate">{mg.label}</p>
-                      <p className="text-[9px] font-semibold text-emerald-400 truncate">{mg.sub}</p>
-                    </button>
-                  ))}
-                </div>
-
                 <BettingBoard
                   selectedMultiplier={selectedMultiplier}
                   setSelectedMultiplier={setSelectedMultiplier}

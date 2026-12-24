@@ -3,7 +3,7 @@ import db, { getAppSetting, grantReferralDepositBonusIfEligible, runAtomic, setA
 import { ROOMS, calculatePayout } from '../gameEngine.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
-export function createAdminRouter(engine) {
+export function createAdminRouter(engine, rouletteEngine) {
   const router = express.Router();
 
   router.use(requireAuth, requireAdmin);
@@ -102,6 +102,8 @@ export function createAdminRouter(engine) {
     const miniAgg = db
       .prepare(
         `SELECT
+          COALESCE(SUM(CASE WHEN method IN ('mines','card_flip','limbo','coin','penalty','scratch','chests','roulette') AND type = 'bet' THEN amount ELSE 0 END), 0) AS all_wagered,
+          COALESCE(SUM(CASE WHEN method IN ('mines','card_flip','limbo','coin','penalty','scratch','chests','roulette') AND type = 'win' THEN amount ELSE 0 END), 0) AS all_won,
           COALESCE(SUM(CASE WHEN method = 'mines' AND type = 'bet' THEN amount ELSE 0 END), 0) AS mines_wagered,
           COALESCE(SUM(CASE WHEN method = 'mines' AND type = 'win' THEN amount ELSE 0 END), 0) AS mines_won,
           COALESCE(SUM(CASE WHEN method = 'card_flip' AND type = 'bet' THEN amount ELSE 0 END), 0) AS flip_wagered,
@@ -110,6 +112,16 @@ export function createAdminRouter(engine) {
          FROM transactions`
       )
       .get();
+
+    const rSnap = rouletteEngine?.getSnapshot();
+    const rNext = rouletteEngine?.ensureScheduledSlot();
+    const rBets = rSnap
+      ? db
+          .prepare(
+            `SELECT rb.*, u.username FROM roulette_bets rb JOIN users u ON rb.user_id = u.id WHERE rb.round_id = ? ORDER BY rb.id DESC`
+          )
+          .all(rSnap.roundId)
+      : [];
 
     res.json({
       room,
@@ -121,11 +133,18 @@ export function createAdminRouter(engine) {
       miniGames: {
         mode: getAppSetting('minigames_mode', 'fair'),
         nextSpinPrize: getAppSetting('next_spin_prize', 'auto'),
+        allWagered: miniAgg.all_wagered,
+        allWon: miniAgg.all_won,
         minesWagered: miniAgg.mines_wagered,
         minesWon: miniAgg.mines_won,
         flipWagered: miniAgg.flip_wagered,
         flipWon: miniAgg.flip_won,
         spinGiven: miniAgg.spin_given,
+      },
+      miniRoulette: {
+        snapshot: rSnap,
+        nextSlot: rNext,
+        roundBets: rBets,
       },
       platformStats: {
         totalUsers,
@@ -157,6 +176,14 @@ export function createAdminRouter(engine) {
       mode: getAppSetting('minigames_mode', 'fair'),
       nextSpinPrize: getAppSetting('next_spin_prize', 'auto'),
     });
+  });
+
+  router.post('/roulette/next-slot', (req, res) => {
+    if (!rouletteEngine) return res.status(400).json({ error: 'Roulette engine unavailable' });
+    const { slot, randomize = false } = req.body || {};
+    const updated = randomize ? rouletteEngine.randomizeNextSlot() : rouletteEngine.setNextSlot(slot);
+    if (!updated) return res.status(400).json({ error: 'Slot must be an integer 0–14' });
+    res.json({ nextSlot: updated });
   });
 
   router.post('/minigames/grant-spin', (req, res) => {

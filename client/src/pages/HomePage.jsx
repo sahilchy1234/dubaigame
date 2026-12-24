@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaClock, FaArrowRight, FaTrophy } from 'react-icons/fa6';
+import { FaClock, FaArrowRight, FaTrophy, FaRocket, FaCoins, FaFutbol, FaWandMagicSparkles, FaBoxOpen, FaCircleDot } from 'react-icons/fa6';
 import { FcVip, FcConferenceCall, FcIdea, FcDonate } from 'react-icons/fc';
 import { useApp } from '../context/AppContext';
 import { formatRupees } from '../utils/api';
@@ -159,6 +159,84 @@ export default function HomePage({ onNavigate, onOpenMiniGame, onOpenDeposit, on
             <FcDonate className="h-7 w-7" />
             <p className="mt-2 text-xs font-extrabold text-white">Card Flip</p>
             <p className="text-[10px] text-emerald-400 font-semibold">Instant 5.5x</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenMiniGame?.('limbo');
+            }}
+            className="rounded-xl bg-[#1b1d22] border border-[#262930] p-3 text-left hover:border-amber-400/50 transition"
+          >
+            <FaRocket className="h-6 w-6 text-amber-400" />
+            <p className="mt-2.5 text-xs font-extrabold text-white">Dubai Limbo</p>
+            <p className="text-[10px] text-amber-300 font-semibold">Up to 100x</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenMiniGame?.('coin');
+            }}
+            className="rounded-xl bg-[#1b1d22] border border-[#262930] p-3 text-left hover:border-amber-400/50 transition"
+          >
+            <FaCoins className="h-6 w-6 text-amber-300" />
+            <p className="mt-2.5 text-xs font-extrabold text-white">Coin Ladder</p>
+            <p className="text-[10px] text-emerald-400 font-semibold">Up to 55x</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenMiniGame?.('penalty');
+            }}
+            className="rounded-xl bg-[#1b1d22] border border-[#262930] p-3 text-left hover:border-emerald-400/50 transition"
+          >
+            <FaFutbol className="h-6 w-6 text-emerald-400" />
+            <p className="mt-2.5 text-xs font-extrabold text-white">Penalty</p>
+            <p className="text-[10px] text-emerald-400 font-semibold">Goal 12x</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenMiniGame?.('scratch');
+            }}
+            className="rounded-xl bg-[#1b1d22] border border-[#262930] p-3 text-left hover:border-amber-400/50 transition"
+          >
+            <FaWandMagicSparkles className="h-6 w-6 text-amber-300" />
+            <p className="mt-2.5 text-xs font-extrabold text-white">Gold Scratch</p>
+            <p className="text-[10px] text-amber-300 font-semibold">Match 50x</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenMiniGame?.('chests');
+            }}
+            className="rounded-xl bg-[#1b1d22] border border-[#262930] p-3 text-left hover:border-orange-400/50 transition"
+          >
+            <FaBoxOpen className="h-6 w-6 text-orange-400" />
+            <p className="mt-2.5 text-xs font-extrabold text-white">Chests</p>
+            <p className="text-[10px] text-orange-300 font-semibold">Pick 8x Box</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenMiniGame?.('roulette');
+            }}
+            className="rounded-xl bg-[#1b1d22] border border-[#262930] p-3 text-left hover:border-rose-400/50 transition"
+          >
+            <FaCircleDot className="h-6 w-6 text-rose-400" />
+            <p className="mt-2.5 text-xs font-extrabold text-white">Roulette 15s</p>
+            <p className="text-[10px] text-rose-300 font-semibold">Zero 14x</p>
           </button>
         </div>
       </div>

@@ -151,6 +151,64 @@ export function initDb() {
 
     CREATE INDEX IF NOT EXISTS idx_spin_user ON spin_logs(user_id, id DESC);
     CREATE INDEX IF NOT EXISTS idx_mines_user ON mines_games(user_id, status, id DESC);
+
+    CREATE TABLE IF NOT EXISTS ladder_games (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      game_type TEXT NOT NULL,
+      stake_paise INTEGER NOT NULL,
+      step INTEGER NOT NULL DEFAULT 0,
+      current_multiplier REAL NOT NULL DEFAULT 1,
+      payout_paise INTEGER NOT NULL DEFAULT 0,
+      history_json TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS scratch_cards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      stake_paise INTEGER NOT NULL,
+      panels_json TEXT NOT NULL,
+      revealed_json TEXT NOT NULL,
+      win_multiplier REAL NOT NULL DEFAULT 0,
+      payout_paise INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'active',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS roulette_rounds (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      period_id TEXT NOT NULL UNIQUE,
+      winning_slot INTEGER,
+      color TEXT,
+      status TEXT NOT NULL DEFAULT 'open',
+      start_time INTEGER NOT NULL,
+      end_time INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS roulette_bets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      round_id INTEGER NOT NULL,
+      period_id TEXT NOT NULL,
+      bet_value TEXT NOT NULL,
+      amount_paise INTEGER NOT NULL,
+      payout_paise INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (round_id) REFERENCES roulette_rounds(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ladder_user ON ladder_games(user_id, game_type, status, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_scratch_user ON scratch_cards(user_id, status, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_roulette_status ON roulette_rounds(status, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_roulette_bets_round ON roulette_bets(round_id, status);
   `);
 
   // Safe migrations for referral_code, referred_by, and bonus_spins on existing users table

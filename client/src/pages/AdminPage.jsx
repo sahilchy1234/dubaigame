@@ -139,6 +139,23 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
     }
   };
 
+  const handleSetRouletteSlot = async (slot, randomize = false) => {
+    setBusy(true);
+    try {
+      await apiFetch('/api/admin/roulette/next-slot', {
+        method: 'POST',
+        body: JSON.stringify({ slot, randomize }),
+      });
+      playTone('click', soundEnabled);
+      notify(randomize ? 'Randomized Mini Roulette next slot' : `Mini Roulette next slot set to #${slot}`, 'success');
+      await loadOverview();
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSetResult = async (num, randomize = false) => {
     setBusy(true);
     try {
@@ -1005,15 +1022,15 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
 
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-lg bg-[#121316] p-2">
-                      <p className="text-[10px] text-gray-400">Mines Net</p>
+                      <p className="text-[10px] text-gray-400">All Arcade Net</p>
                       <p className="mt-0.5 text-xs font-extrabold text-emerald-400 tabular-nums">
-                        {formatRupees((data?.miniGames?.minesWagered || 0) - (data?.miniGames?.minesWon || 0))}
+                        {formatRupees((data?.miniGames?.allWagered || 0) - (data?.miniGames?.allWon || 0))}
                       </p>
                     </div>
                     <div className="rounded-lg bg-[#121316] p-2">
-                      <p className="text-[10px] text-gray-400">Card Flip Net</p>
+                      <p className="text-[10px] text-gray-400">Mines Net</p>
                       <p className="mt-0.5 text-xs font-extrabold text-emerald-400 tabular-nums">
-                        {formatRupees((data?.miniGames?.flipWagered || 0) - (data?.miniGames?.flipWon || 0))}
+                        {formatRupees((data?.miniGames?.minesWagered || 0) - (data?.miniGames?.minesWon || 0))}
                       </p>
                     </div>
                     <div className="rounded-lg bg-[#121316] p-2">
@@ -1093,6 +1110,42 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
                       + Grant Spins
                     </button>
                   </form>
+
+                  {/* Mini Roulette 15s Override */}
+                  {data?.miniRoulette?.nextSlot && (
+                    <div className="rounded-lg bg-[#121316] p-3 space-y-2 border-t border-[#262930]">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-white">
+                          Mini Roulette 15s • Next: #{data.miniRoulette.nextSlot.slot} ({data.miniRoulette.nextSlot.color})
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleSetRouletteSlot(null, true)}
+                          className="rounded bg-[#262930] px-2 py-1 text-[10px] font-bold text-gray-200 hover:text-white"
+                        >
+                          Randomize
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-5 gap-1">
+                        {Array.from({ length: 15 }, (_, s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleSetRouletteSlot(s, false)}
+                            className={`rounded py-1.5 text-[11px] font-extrabold ${
+                              data.miniRoulette.nextSlot.slot === s
+                                ? 'bg-amber-400 text-gray-950'
+                                : 'bg-[#1b1d22] text-gray-300 hover:bg-[#262930]'
+                            }`}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Direct Admin Wallet Credit / Debit */}
