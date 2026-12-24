@@ -464,7 +464,19 @@ router.post('/withdraw', (req, res) => {
   try {
     const result = runAtomic(() => {
       const wallet = getWallet(req.user.id);
-      if (!wallet || wallet.balance < amountPaise) {
+      if (!wallet) {
+        throw new Error('INSUFFICIENT_BALANCE');
+      }
+      if (!wallet.can_withdraw) {
+        const msg =
+          wallet.total_wagered === 0
+            ? 'You must place at least one bet before withdrawing.'
+            : `Wager ₹${(wallet.remaining_wager / 100).toFixed(2)} more before withdrawing (1x turnover required).`;
+        const e = new Error('WAGER_REQUIRED');
+        e.userMessage = msg;
+        throw e;
+      }
+      if (wallet.balance < amountPaise) {
         throw new Error('INSUFFICIENT_BALANCE');
       }
 
@@ -506,6 +518,9 @@ router.post('/withdraw', (req, res) => {
 
     res.json(result);
   } catch (err) {
+    if (err.message === 'WAGER_REQUIRED') {
+      return res.status(400).json({ error: err.userMessage });
+    }
     if (err.message === 'INSUFFICIENT_BALANCE') {
       return res.status(400).json({ error: 'Insufficient wallet balance' });
     }

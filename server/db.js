@@ -204,10 +204,20 @@ export function getWallet(userId) {
     )
     .get(userId).total;
 
+  const totalWageredPaise = db
+    .prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE user_id = ? AND type = 'bet'")
+    .get(userId).total;
+
+  const remainingWagerPaise = Math.max(0, realDepositedPaise - totalWageredPaise);
+  const canWithdraw = user?.role === 'admin' || (totalWageredPaise > 0 && remainingWagerPaise === 0);
+
   return {
     ...wallet,
     real_deposited: realDepositedPaise,
+    total_wagered: totalWageredPaise,
+    remaining_wager: remainingWagerPaise,
     can_play: user?.role === 'admin' || realDepositedPaise >= 99900,
+    can_withdraw: canWithdraw,
   };
 }
 

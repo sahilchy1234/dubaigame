@@ -400,10 +400,21 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth }) {
                 </div>
               </div>
 
+              {wallet && wallet.can_withdraw === false && (
+                <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200">
+                  <p className="font-bold text-amber-300">Bet Required Before Withdrawing</p>
+                  <p className="mt-0.5 text-[11px]">
+                    {wallet.total_wagered === 0
+                      ? 'Place at least one bet in WinGo before requesting a withdrawal.'
+                      : `Bet ${formatRupees(wallet.remaining_wager || 0)} more to unlock withdrawals (1x deposit turnover).`}
+                  </p>
+                </div>
+              )}
+
               <button
                 type="submit"
-                disabled={submitting}
-                className="w-full rounded-lg bg-[#e11d48] py-3 text-sm font-bold text-white hover:bg-[#be123c] disabled:opacity-60 transition"
+                disabled={submitting || (wallet && wallet.can_withdraw === false)}
+                className="w-full rounded-lg bg-[#e11d48] py-3 text-sm font-bold text-white hover:bg-[#be123c] disabled:opacity-50 disabled:cursor-not-allowed transition"
               >
                 {submitting ? 'Submitting...' : `Withdraw ₹${Number(wdAmount || 0).toLocaleString('en-IN')}`}
               </button>

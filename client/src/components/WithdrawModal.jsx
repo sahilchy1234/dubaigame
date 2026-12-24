@@ -106,6 +106,17 @@ export default function WithdrawModal({ onClose, onSuccess }) {
             <span className="text-sm font-extrabold text-emerald-400">{formatRupees(wallet?.balance || 0)}</span>
           </div>
 
+          {wallet && wallet.can_withdraw === false && (
+            <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200">
+              <p className="font-bold text-amber-300">Bet Required Before Withdrawing</p>
+              <p className="mt-0.5 text-[11px]">
+                {wallet.total_wagered === 0
+                  ? 'Place at least one bet in WinGo before requesting a withdrawal.'
+                  : `Bet ${formatRupees(wallet.remaining_wager || 0)} more to unlock withdrawals (1x deposit turnover).`}
+              </p>
+            </div>
+          )}
+
           {!showAddForm ? (
             <form onSubmit={handleWithdraw} className="space-y-3">
               <div>
@@ -157,8 +168,8 @@ export default function WithdrawModal({ onClose, onSuccess }) {
 
               <button
                 type="submit"
-                disabled={submitting}
-                className="w-full rounded-full bg-[#fb5b5b] py-3 text-sm font-extrabold text-white shadow-lg hover:brightness-110 disabled:opacity-60"
+                disabled={submitting || (wallet && wallet.can_withdraw === false)}
+                className="w-full rounded-full bg-[#fb5b5b] py-3 text-sm font-extrabold text-white shadow-lg hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? 'Submitting...' : `Withdraw ₹${Number(amount || 0).toLocaleString('en-IN')}`}
               </button>
