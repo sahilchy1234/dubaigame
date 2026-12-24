@@ -87,13 +87,13 @@ function WinSprinkles() {
 }
 
 export default function ResultModal({ result, onClose }) {
-  const [secondsLeft, setSecondsLeft] = useState(5);
+  const [secondsLeft, setSecondsLeft] = useState(8);
   const [paused, setPaused] = useState(false);
 
   useEscapeClose(onClose, Boolean(result));
 
   useEffect(() => {
-    setSecondsLeft(5);
+    setSecondsLeft(8);
     setPaused(false);
   }, [result]);
 

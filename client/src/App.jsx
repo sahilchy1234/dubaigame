@@ -109,7 +109,10 @@ function GameShell() {
   const [showLedger, setShowLedger] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [settledResult, setSettledResult] = useState(null);
+  const resultQueueRef = useRef([]);
   const shownPeriodsRef = useRef(new Set());
+  const watchedRoundsRef = useRef(new Map());
+  const inFlightChecksRef = useRef(new Set());
   const prevPeriodRef = useRef({});
 
   const [historyRounds, setHistoryRounds] = useState([]);
@@ -150,7 +153,16 @@ function GameShell() {
         const myRes = await apiFetch(
           `/api/game/my-bets?room=${roomParam}&status=${myFilter}&limit=30`
         );
-        setMyBets(myRes.bets || []);
+        const fetchedBets = myRes.bets || [];
+        setMyBets(fetchedBets);
+        for (const b of fetchedBets) {
+          if (b.status === 'pending' && b.room && b.period_id) {
+            const key = `${b.room}:${b.period_id}`;
+            if (!shownPeriodsRef.current.has(key)) {
+              watchedRoundsRef.current.set(key, { room: b.room, periodId: b.period_id });
+            }
+          }
+        }
       } else {
         setMyBets([]);
       }
@@ -169,12 +181,143 @@ function GameShell() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [page]);
 
+  // Sync persisted watched/shown rounds per user so popups survive refreshes & brief disconnects
+  useEffect(() => {
+    if (!user?.id) {
+      shownPeriodsRef.current = new Set();
+      watchedRoundsRef.current = new Map();
+      resultQueueRef.current = [];
+      setSettledResult(null);
+      return;
+    }
+    try {
+      const shownRaw = JSON.parse(localStorage.getItem(`dubaigame_shown_${user.id}`) || '[]');
+      shownPeriodsRef.current = new Set(Array.isArray(shownRaw) ? shownRaw : []);
+      const watchRaw = JSON.parse(localStorage.getItem(`dubaigame_watch_${user.id}`) || '[]');
+      const nextWatch = new Map();
+      if (Array.isArray(watchRaw)) {
+        for (const item of watchRaw) {
+          if (item?.room && item?.periodId) {
+            nextWatch.set(`${item.room}:${item.periodId}`, item);
+          }
+        }
+      }
+      watchedRoundsRef.current = nextWatch;
+    } catch {
+      shownPeriodsRef.current = new Set();
+      watchedRoundsRef.current = new Map();
+    }
+  }, [user?.id]);
+
+  const persistRoundTrackers = useCallback((uid) => {
+    if (!uid) return;
+    try {
+      const shownArr = Array.from(shownPeriodsRef.current).slice(-60);
+      localStorage.setItem(`dubaigame_shown_${uid}`, JSON.stringify(shownArr));
+      const watchArr = Array.from(watchedRoundsRef.current.values()).slice(-20);
+      localStorage.setItem(`dubaigame_watch_${uid}`, JSON.stringify(watchArr));
+    } catch {
+      // ignore storage quota
+    }
+  }, []);
+
+  const enqueueSettledPopup = useCallback(
+    (roundMeta, roundBets) => {
+      if (!user?.id || !roundMeta?.room || !roundMeta?.period_id || !roundBets?.length) return;
+      const key = `${roundMeta.room}:${roundMeta.period_id}`;
+      if (shownPeriodsRef.current.has(key)) return;
+
+      shownPeriodsRef.current.add(key);
+      watchedRoundsRef.current.delete(key);
+      persistRoundTrackers(user.id);
+
+      const wonAny = roundBets.some((b) => (b.payout_amount || 0) > 0);
+      playTone(wonAny ? 'win' : 'loss', soundEnabled);
+
+      const payload = { round: roundMeta, bets: roundBets };
+      setSettledResult((curr) => {
+        if (!curr) return payload;
+        const currKey = `${curr.round?.room}:${curr.round?.period_id}`;
+        if (currKey === key) return curr;
+        if (!resultQueueRef.current.some((q) => `${q.round?.room}:${q.round?.period_id}` === key)) {
+          resultQueueRef.current.push(payload);
+        }
+        return curr;
+      });
+    },
+    [user?.id, soundEnabled, persistRoundTrackers]
+  );
+
+  const handleCloseResult = useCallback(() => {
+    if (resultQueueRef.current.length > 0) {
+      const next = resultQueueRef.current.shift();
+      setSettledResult(next);
+    } else {
+      setSettledResult(null);
+    }
+  }, []);
+
+  const checkAndPopupRound = useCallback(
+    async (roomKey, periodId, knownRound = null) => {
+      if (!user?.id || !roomKey || !periodId) return;
+      const key = `${roomKey}:${periodId}`;
+      if (shownPeriodsRef.current.has(key) || inFlightChecksRef.current.has(key)) return;
+      inFlightChecksRef.current.add(key);
+
+      try {
+        const res = await apiFetch(`/api/game/my-bets?room=${roomKey}&limit=50`);
+        const allForRoom = res.bets || [];
+        const roundBets = allForRoom.filter(
+          (b) => b.period_id === periodId && b.status !== 'pending'
+        );
+
+        if (roundBets.length > 0) {
+          const sample = roundBets[0];
+          const roundMeta = knownRound || {
+            room: roomKey,
+            period_id: periodId,
+            winning_number: sample.winning_number,
+            color: sample.round_color,
+            size: sample.round_size,
+          };
+          enqueueSettledPopup(roundMeta, roundBets);
+          refreshWallet();
+          fetchRoomData();
+        }
+      } catch {
+        // leave key un-marked so next WS tick / focus / poll can retry cleanly
+      } finally {
+        inFlightChecksRef.current.delete(key);
+      }
+    },
+    [user?.id, enqueueSettledPopup, refreshWallet, fetchRoomData]
+  );
+
+  const handleBetPlaced = useCallback(
+    (placedBet) => {
+      const r = placedBet?.room || activeRoom;
+      const p = placedBet?.period_id || rooms[r]?.periodId;
+      if (user?.id && r && p) {
+        watchedRoundsRef.current.set(`${r}:${p}`, { room: r, periodId: p });
+        persistRoundTrackers(user.id);
+      }
+      fetchRoomData();
+    },
+    [activeRoom, rooms, user?.id, persistRoundTrackers, fetchRoomData]
+  );
+
   useEffect(() => {
     if (!lastSettled) return;
+    const uid = user?.id;
+    const key = `${lastSettled.room}:${lastSettled.period_id}`;
+    const isAffected =
+      uid &&
+      (lastSettled.affectedUserIds?.some((id) => Number(id) === Number(uid)) ||
+        watchedRoundsRef.current.has(key));
+
     if (lastSettled.room === activeRoom) {
       fetchRoomData();
-      const didBet = user && lastSettled.affectedUserIds?.includes(user.id);
-      if (!didBet && page === 'game') {
+      if (!isAffected && page === 'game') {
         const colorName = (lastSettled.color || '').replace('_', '+').toUpperCase();
         notify(
           `WinGo ${lastSettled.room} Result: #${lastSettled.winning_number} • ${String(lastSettled.size).toUpperCase()} (${colorName})`,
@@ -182,38 +325,57 @@ function GameShell() {
         );
       }
     }
-  }, [lastSettled, activeRoom, user, page, notify, fetchRoomData]);
 
-  // Fallback: if periodId rolls over via tick or HTTP poll (e.g. missed WS round_settled), refresh history & wallet
-  const currentPeriodId = rooms[activeRoom]?.periodId;
-  useEffect(() => {
-    if (!currentPeriodId) return;
-    const prev = prevPeriodRef.current[activeRoom];
-    prevPeriodRef.current[activeRoom] = currentPeriodId;
-
-    if (prev && prev !== currentPeriodId) {
-      fetchRoomData();
-      if (user) refreshWallet();
+    if (isAffected) {
+      checkAndPopupRound(lastSettled.room, lastSettled.period_id, lastSettled);
     }
-  }, [currentPeriodId, activeRoom, user, fetchRoomData, refreshWallet]);
+  }, [lastSettled, activeRoom, user?.id, page, notify, fetchRoomData, checkAndPopupRound]);
 
+  // Fallback across all rooms: if any room rolls over (e.g. missed WS round_settled or HTTP poll), check watched & active rounds
   useEffect(() => {
-    if (!lastSettled || !user) return;
-    if (!lastSettled.affectedUserIds?.includes(user.id)) return;
+    const roomKeys = Object.keys(rooms || {});
+    if (roomKeys.length === 0) return;
 
-    const key = `${lastSettled.room}:${lastSettled.period_id}`;
-    if (shownPeriodsRef.current.has(key)) return;
-    shownPeriodsRef.current.add(key);
+    for (const rk of roomKeys) {
+      const nextPeriod = rooms[rk]?.periodId;
+      if (!nextPeriod) continue;
+      const prev = prevPeriodRef.current[rk];
+      prevPeriodRef.current[rk] = nextPeriod;
 
-    apiFetch(`/api/game/my-bets?room=${lastSettled.room}&limit=20`)
-      .then((res) => {
-        const roundBets = (res.bets || []).filter((b) => b.period_id === lastSettled.period_id);
-        if (roundBets.length > 0) {
-          setSettledResult({ round: lastSettled, bets: roundBets });
+      if (prev && prev !== nextPeriod) {
+        if (rk === activeRoom) {
+          fetchRoomData();
+          if (user?.id) refreshWallet();
         }
-      })
-      .catch(() => {});
-  }, [lastSettled, user]);
+        const watchKey = `${rk}:${prev}`;
+        if (user?.id && (watchedRoundsRef.current.has(watchKey) || rk === activeRoom)) {
+          checkAndPopupRound(rk, prev);
+        }
+      }
+    }
+  }, [rooms, activeRoom, user?.id, fetchRoomData, refreshWallet, checkAndPopupRound]);
+
+  // Check any watched pending rounds on login/mount, WS reconnect, or when user switches back to tab
+  useEffect(() => {
+    if (!user?.id) return;
+    const checkAllWatched = () => {
+      for (const entry of watchedRoundsRef.current.values()) {
+        checkAndPopupRound(entry.room, entry.periodId);
+      }
+    };
+    checkAllWatched();
+    const onResume = () => {
+      if (document.visibilityState === 'visible') {
+        checkAllWatched();
+      }
+    };
+    document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('focus', onResume);
+    return () => {
+      document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('focus', onResume);
+    };
+  }, [user?.id, wsConnected, checkAndPopupRound]);
 
   const requireLoginThen = useCallback(
     (fn) => {
@@ -515,7 +677,7 @@ function GameShell() {
             selection={betSelection}
             initialMultiplier={selectedMultiplier}
             onClose={() => setBetSelection(null)}
-            onBetPlaced={fetchRoomData}
+            onBetPlaced={handleBetPlaced}
             onOpenDeposit={() => setShowDeposit(true)}
           />
         )}
@@ -530,7 +692,7 @@ function GameShell() {
         {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
         {showLedger && <LedgerModal onClose={() => setShowLedger(false)} />}
         {showHowToPlay && <HowToPlayModal onClose={() => setShowHowToPlay(false)} />}
-        {settledResult && <ResultModal result={settledResult} onClose={() => setSettledResult(null)} />}
+        {settledResult && <ResultModal result={settledResult} onClose={handleCloseResult} />}
       </Suspense>
     </div>
   );

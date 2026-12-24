@@ -143,9 +143,9 @@ export function AppProvider({ children }) {
             }
           } else if (msg.type === 'round_settled') {
             setLastSettled({ ...msg.round, affectedUserIds: msg.affectedUserIds || [], ts: Date.now() });
-            if (userRef.current && msg.affectedUserIds?.includes(userRef.current.id)) {
+            const uid = userRef.current?.id;
+            if (uid && msg.affectedUserIds?.some((id) => Number(id) === Number(uid))) {
               refreshWallet();
-              playTone('win', soundRef.current);
             }
           }
         } catch {

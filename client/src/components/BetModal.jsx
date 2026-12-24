@@ -85,7 +85,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
       setWallet(data.wallet);
       playTone('bet', soundEnabled);
       notify(`Bet placed on ${selection.betValue.toUpperCase()} (${formatRupees(totalPaise)})`, 'success');
-      onBetPlaced();
+      onBetPlaced?.(data.bet);
       onClose();
     } catch (err) {
       notify(err.message, 'error');
