@@ -132,9 +132,9 @@ export default function ProfilePage({
   const needsDeposit = wallet && wallet.can_play === false;
 
   return (
-    <div className="-mx-3 -mt-3 space-y-3.5 pb-6">
+    <div className="-mx-3 -mt-3 pb-6">
       {/* Layered Dark Emerald Hero Banner */}
-      <div className="relative overflow-hidden rounded-b-[28px] border-b border-emerald-500/20 px-4 pt-5 pb-16">
+      <div className="relative overflow-hidden rounded-b-[24px] border-b border-emerald-500/20 px-4 pt-4 pb-8">
         <img
           src="/images/vip-banner.jpg"
           alt=""
@@ -191,7 +191,7 @@ export default function ProfilePage({
       </div>
 
       {/* Floating Balance + VIP Progress + 4 Quick Shortcuts */}
-      <div className="px-3 -mt-12 relative z-10 space-y-3">
+      <div className="px-3 -mt-4 relative z-10 space-y-3">
         <div className="rounded-2xl bg-[#1b1d22] border border-[#2a2e38] p-4 shadow-xl space-y-3.5">
           <div className="flex items-start justify-between gap-2">
             <div>
