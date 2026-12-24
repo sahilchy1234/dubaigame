@@ -101,14 +101,28 @@ export default function WithdrawModal({ onClose, onSuccess }) {
         </div>
 
         <div className="p-4 space-y-4">
-          <div className="flex items-center justify-between rounded-xl bg-[#1c1e23] px-3 py-2 text-xs">
-            <span className="text-gray-400">Available Balance</span>
-            <span className="text-sm font-extrabold text-emerald-400">{formatRupees(wallet?.balance || 0)}</span>
+          <div className="rounded-xl bg-[#1c1e23] px-3 py-2.5 space-y-1.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-gray-400">Available Balance</span>
+              <span className="text-sm font-extrabold text-emerald-400">{formatRupees(wallet?.balance || 0)}</span>
+            </div>
+            <div className="flex items-center justify-between border-t border-white/5 pt-1.5">
+              <span className="text-gray-400">Need to bet before withdrawal</span>
+              {wallet?.can_withdraw === false ? (
+                <span className="font-bold text-amber-300 tabular-nums">
+                  {wallet.total_wagered === 0
+                    ? `Bet ${formatRupees(Math.max(100, wallet.remaining_wager || 0))} required`
+                    : `${formatRupees(wallet.remaining_wager || 0)} left`}
+                </span>
+              ) : (
+                <span className="font-bold text-emerald-400">Completed</span>
+              )}
+            </div>
           </div>
 
           {wallet && wallet.can_withdraw === false && (
             <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200">
-              <p className="font-bold text-amber-300">Bet Required Before Withdrawing</p>
+              <p className="font-bold text-amber-300">Need to bet before withdrawal</p>
               <p className="mt-0.5 text-[11px]">
                 {wallet.total_wagered === 0
                   ? 'Place at least one bet in WinGo before requesting a withdrawal.'

@@ -388,8 +388,20 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth }) {
                 placeholder="Enter amount (₹100 – ₹50,000)"
               />
 
-              {/* Fee & Net Receive Summary */}
+              {/* Fee, Wager & Net Receive Summary */}
               <div className="rounded-xl bg-[#121316] p-3 space-y-1.5 text-xs">
+                <div className="flex justify-between text-gray-400">
+                  <span>Need to bet before withdrawal</span>
+                  {wallet?.can_withdraw === false ? (
+                    <span className="font-bold text-amber-300 tabular-nums">
+                      {wallet.total_wagered === 0
+                        ? `Bet ${formatRupees(Math.max(100, wallet.remaining_wager || 0))} required`
+                        : `${formatRupees(wallet.remaining_wager || 0)} left`}
+                    </span>
+                  ) : (
+                    <span className="font-bold text-emerald-400">Completed</span>
+                  )}
+                </div>
                 <div className="flex justify-between text-gray-400">
                   <span>Processing Fee</span>
                   <span className="font-semibold text-emerald-400">₹0.00 (Free)</span>
@@ -401,9 +413,14 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth }) {
               </div>
 
               {wallet && wallet.can_withdraw === false && (
-                <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200">
-                  <p className="font-bold text-amber-300">Bet Required Before Withdrawing</p>
-                  <p className="mt-0.5 text-[11px]">
+                <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <p className="font-bold text-amber-300">Need to bet before withdrawal</p>
+                    <span className="text-[11px] font-bold text-amber-200 tabular-nums">
+                      {formatRupees(wallet.total_wagered || 0)} / {formatRupees(wallet.real_deposited || 0)}
+                    </span>
+                  </div>
+                  <p className="text-[11px]">
                     {wallet.total_wagered === 0
                       ? 'Place at least one bet in WinGo before requesting a withdrawal.'
                       : `Bet ${formatRupees(wallet.remaining_wager || 0)} more to unlock withdrawals (1x deposit turnover).`}
