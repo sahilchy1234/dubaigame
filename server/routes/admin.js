@@ -90,10 +90,12 @@ export function createAdminRouter(engine) {
 
     const usersList = db
       .prepare(
-        `SELECT u.id, u.username, u.contact, u.role, w.balance, w.locked_balance
+        `SELECT u.id, u.username, u.contact, u.role, u.created_at, w.balance, w.locked_balance, w.updated_at,
+          COALESCE((SELECT SUM(amount) FROM transactions WHERE user_id = u.id AND type = 'deposit' AND status = 'completed' AND method NOT IN ('checkin','sandbox','vip_levelup','vip_monthly','vip_rebate','referral')), 0) AS total_deposited,
+          COALESCE((SELECT SUM(amount) FROM transactions WHERE user_id = u.id AND type = 'bet'), 0) AS total_wagered
          FROM users u
          JOIN wallets w ON u.id = w.user_id
-         ORDER BY u.id ASC`
+         ORDER BY w.balance DESC, u.id ASC`
       )
       .all();
 

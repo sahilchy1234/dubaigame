@@ -29,6 +29,7 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
   const [adjustAction, setAdjustAction] = useState('credit');
   const [adjustAmount, setAdjustAmount] = useState(500);
   const [adjustNote, setAdjustNote] = useState('');
+  const [userSearch, setUserSearch] = useState('');
 
   const loadOverview = useCallback(async () => {
     if (!user || user.role !== 'admin') return;
@@ -42,15 +43,15 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
 
   useEffect(() => {
     loadOverview();
-    const id = setInterval(loadOverview, 3000);
+    const id = setInterval(loadOverview, 1500);
     return () => clearInterval(id);
   }, [loadOverview]);
 
   useEffect(() => {
-    if (lastSettled && lastSettled.room === adminRoom) {
+    if (lastSettled) {
       loadOverview();
     }
-  }, [lastSettled, adminRoom, loadOverview]);
+  }, [lastSettled, loadOverview]);
 
   const handleSetResult = async (num, randomize = false) => {
     setBusy(true);
@@ -568,6 +569,90 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
                       ))}
                     </div>
                   )}
+                </div>
+
+                {/* Live Player Wallets (Real-Time) */}
+                <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[#262930]">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-white">
+                        Live Player Wallets ({usersList.length})
+                      </span>
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-400">
+                        LIVE
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold text-emerald-400 tabular-nums">
+                        Total: {formatRupees(usersList.reduce((s, u) => s + (u.balance || 0), 0))}
+                      </span>
+                      <input
+                        type="text"
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder="Search user..."
+                        className="w-32 rounded-md bg-[#121316] px-2.5 py-1 text-[11px] text-white outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="divide-y divide-[#262930] max-h-72 overflow-y-auto no-scrollbar">
+                    {usersList
+                      .filter((u) => {
+                        const q = userSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          u.username.toLowerCase().includes(q) ||
+                          (u.contact || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((u) => (
+                        <div
+                          key={u.id}
+                          className="flex items-center justify-between gap-2 px-4 py-2.5 text-xs hover:bg-white/[0.02]"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-white">@{u.username}</span>
+                              {u.role === 'admin' && (
+                                <span className="rounded bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-purple-300">
+                                  Admin
+                                </span>
+                              )}
+                              <span className="text-[10px] text-gray-500 truncate">{u.contact}</span>
+                            </div>
+                            <p className="mt-0.5 text-[10px] text-gray-400 tabular-nums">
+                              Deposited: {formatRupees(u.total_deposited || 0)} • Wagered:{' '}
+                              {formatRupees(u.total_wagered || 0)}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <div className="text-right tabular-nums">
+                              <p className="text-sm font-black text-emerald-400">
+                                {formatRupees(u.balance)}
+                              </p>
+                              {u.locked_balance > 0 && (
+                                <p className="text-[10px] font-semibold text-amber-300">
+                                  Locked: {formatRupees(u.locked_balance)}
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setAdjustUser(u.username)}
+                              className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                                adjustUser === u.username
+                                  ? 'bg-purple-600 text-white'
+                                  : 'bg-[#121316] text-gray-300 hover:text-white'
+                              }`}
+                            >
+                              Adjust
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
                 </div>
 
                 {/* Direct Admin Wallet Credit / Debit */}
