@@ -121,6 +121,85 @@ export function createAdminRouter(engine) {
     });
   });
 
+  router.get('/users/:userId/bets', (req, res) => {
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
+
+    const targetUser = db
+      .prepare(
+        `SELECT u.id, u.username, u.contact, u.role, u.created_at, w.balance, w.locked_balance
+         FROM users u
+         JOIN wallets w ON u.id = w.user_id
+         WHERE u.id = ?`
+      )
+      .get(userId);
+
+    if (!targetUser) {
+      return res.status(404).json({ error: 'Player not found' });
+    }
+
+    const room = ROOMS[req.query.room] ? req.query.room : 'all';
+    const status = ['won', 'lost', 'pending'].includes(req.query.status) ? req.query.status : 'all';
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(10, Number(req.query.limit) || 25));
+    const offset = (page - 1) * limit;
+
+    const conditions = ['b.user_id = ?'];
+    const params = [userId];
+    if (room !== 'all') {
+      conditions.push('b.room = ?');
+      params.push(room);
+    }
+    if (status !== 'all') {
+      conditions.push('b.status = ?');
+      params.push(status);
+    }
+    const whereClause = conditions.join(' AND ');
+
+    const summary = db
+      .prepare(
+        `SELECT
+          COUNT(*) AS totalBets,
+          COALESCE(SUM(CASE WHEN status = 'won' THEN 1 ELSE 0 END), 0) AS wonBets,
+          COALESCE(SUM(CASE WHEN status = 'lost' THEN 1 ELSE 0 END), 0) AS lostBets,
+          COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pendingBets,
+          COALESCE(SUM(total_amount), 0) AS totalStaked,
+          COALESCE(SUM(payout_amount), 0) AS totalPayout
+         FROM bets
+         WHERE user_id = ?`
+      )
+      .get(userId);
+
+    const total = db
+      .prepare(`SELECT COUNT(*) AS cnt FROM bets b WHERE ${whereClause}`)
+      .get(...params).cnt;
+
+    const bets = db
+      .prepare(
+        `SELECT b.*, r.winning_number, r.color AS winning_color, r.size AS winning_size
+         FROM bets b
+         LEFT JOIN rounds r ON b.round_id = r.id
+         WHERE ${whereClause}
+         ORDER BY b.id DESC
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, limit, offset);
+
+    res.json({
+      user: targetUser,
+      summary: {
+        ...summary,
+        netProfit: (summary.totalPayout || 0) - (summary.totalStaked || 0),
+      },
+      bets,
+      total,
+      page,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    });
+  });
+
   router.post('/next-result', (req, res) => {
     const { room = '30s', number, randomize = false } = req.body || {};
     if (!ROOMS[room]) {

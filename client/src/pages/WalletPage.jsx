@@ -1,32 +1,41 @@
 import React, { useEffect, useState } from 'react';
 import {
   RiArrowDownCircleFill,
-  RiArrowUpCircleFill,
   RiBankFill,
   RiQrCodeFill,
-  RiShieldCheckFill,
   RiAddCircleFill,
   RiCheckboxCircleFill,
   RiCloseCircleFill,
   RiTimeFill,
   RiWallet3Fill,
+  RiRefreshLine,
+  RiArrowRightSLine,
   RiFileList3Fill,
 } from '@remixicon/react';
 import { apiFetch, formatRupees } from '../utils/api';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sound';
 
-const WITHDRAW_PRESETS = [200, 500, 1000, 2000, 5000];
+const WITHDRAW_PRESETS = [
+  { val: 200, label: '200' },
+  { val: 300, label: '300' },
+  { val: 500, label: '500' },
+  { val: 1000, label: '1K' },
+  { val: 2000, label: '2K' },
+  { val: 3000, label: '3K' },
+  { val: 5000, label: '5K' },
+  { val: 10000, label: '10K' },
+];
 
 export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
   const { user, wallet, setWallet, notify, refreshWallet, soundEnabled } = useApp();
-  const [stats, setStats] = useState(null);
   const [txs, setTxs] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [filter, setFilter] = useState('all');
   const [tab, setTab] = useState('withdraw'); // 'withdraw' | 'ledger'
+  const [methodTab, setMethodTab] = useState('upi'); // 'upi' | 'bank'
+  const [spinning, setSpinning] = useState(false);
 
-  // Inline Withdraw state
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [wdAmount, setWdAmount] = useState(500);
   const [showAddAccount, setShowAddAccount] = useState(false);
@@ -41,17 +50,16 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
   const loadData = async () => {
     if (!user) return;
     try {
-      const [statsRes, txRes, accRes] = await Promise.all([
-        apiFetch('/api/wallet/stats'),
+      const [txRes, accRes] = await Promise.all([
         apiFetch(`/api/wallet/transactions?type=${filter}`),
         apiFetch('/api/wallet/accounts'),
       ]);
-      setStats(statsRes.stats);
       setTxs(txRes.transactions || []);
       const accs = accRes.accounts || [];
       setAccounts(accs);
       if (accs.length > 0 && !selectedAccountId) {
         setSelectedAccountId(String(accs[0].id));
+        setMethodTab(accs[0].method === 'bank' ? 'bank' : 'upi');
       }
     } catch {
       // ignore
@@ -61,6 +69,13 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
   useEffect(() => {
     loadData();
   }, [user, filter, wallet?.balance]);
+
+  const handleRefresh = async () => {
+    playTone('click', soundEnabled);
+    setSpinning(true);
+    await refreshWallet();
+    setTimeout(() => setSpinning(false), 450);
+  };
 
   const handleAddAccount = async (e) => {
     e.preventDefault();
@@ -78,6 +93,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
       });
       setAccounts((prev) => [data.account, ...prev]);
       setSelectedAccountId(String(data.account.id));
+      setMethodTab(data.account.method === 'bank' ? 'bank' : 'upi');
       setShowAddAccount(false);
       setUpiId('');
       setBankName('');
@@ -116,27 +132,16 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
     }
   };
 
-  const handleAdminAction = async (id, action) => {
-    try {
-      await apiFetch(`/api/admin/transactions/${id}/${action}`, { method: 'POST' });
-      notify(`Transaction ${action}d`, 'success');
-      loadData();
-      refreshWallet();
-    } catch (err) {
-      notify(err.message, 'error');
-    }
-  };
-
   if (!user) {
     return (
-      <div className="rounded-xl bg-[#1b1d22] p-8 text-center space-y-3">
-        <RiWallet3Fill className="mx-auto h-10 w-10 text-emerald-400" />
+      <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-8 text-center space-y-3">
+        <RiWallet3Fill className="mx-auto h-10 w-10 text-sky-400" />
         <p className="text-base font-bold text-white">Wallet &amp; Withdrawals</p>
-        <p className="text-xs text-gray-400">Sign in to deposit, withdraw, and view your transaction history.</p>
+        <p className="text-xs text-blue-200/80">Sign in to deposit, withdraw, and view your transaction history.</p>
         <button
           type="button"
           onClick={onOpenAuth}
-          className="rounded-lg bg-[#16a34a] px-6 py-2.5 text-xs font-bold text-white"
+          className="rounded-xl bg-[#3b82f6] px-6 py-2.5 text-xs font-bold text-white"
         >
           Sign In / Register
         </button>
@@ -145,89 +150,135 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
   }
 
   const maxRupees = Math.floor((wallet?.balance || 0) / 100);
+  const filteredAccounts = accounts.filter((a) => a.method === methodTab);
   const recentWithdrawals = txs.filter((t) => t.type === 'withdraw').slice(0, 5);
+  const wagerPct =
+    (wallet?.real_deposited || 0) > 0
+      ? Math.min(100, Math.round(((wallet?.total_wagered || 0) / wallet.real_deposited) * 100))
+      : wallet?.can_withdraw
+      ? 100
+      : 0;
 
   return (
-    <div className="space-y-3.5">
-      {/* Graphic Wallet Overview Card */}
-      <div className="relative overflow-hidden rounded-xl bg-[#1b1d22] p-4">
-        <img
-          src="/images/room-1m.jpg"
-          alt=""
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
-        />
-        <div className="relative z-10">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="flex items-center gap-1.5 text-xs text-gray-300">
-                <RiWallet3Fill className="h-4 w-4 text-emerald-400" />
-                <span>Withdrawable Balance</span>
-              </p>
-              <p className="mt-1 text-3xl font-black text-white tabular-nums">
-                {formatRupees(wallet?.balance || 0)}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenDeposit}
-              className="flex items-center gap-1.5 rounded-lg bg-[#16a34a] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#15803d]"
-            >
-              <RiArrowDownCircleFill className="h-4 w-4" />
-              <span>Deposit</span>
-            </button>
-          </div>
+    <div className="space-y-3.5 pb-4">
+      {/* Sub-header matching Screenshot 2 */}
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-base font-extrabold text-white">
+          {tab === 'withdraw' ? 'Withdraw' : 'Transaction History'}
+        </h2>
+        <button
+          type="button"
+          onClick={() => setTab(tab === 'withdraw' ? 'ledger' : 'withdraw')}
+          className="text-xs font-semibold text-blue-300 hover:text-white transition"
+        >
+          {tab === 'withdraw' ? 'Withdrawal history' : 'Back to Withdraw'}
+        </button>
+      </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-black/45 p-2.5 text-center">
-            <div>
-              <p className="text-[10px] text-gray-400">Deposited</p>
-              <p className="text-xs font-bold text-white tabular-nums">{formatRupees(stats?.total_deposited || 0)}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-gray-400">Total Won</p>
-              <p className="text-xs font-bold text-emerald-400 tabular-nums">{formatRupees(stats?.total_won || 0)}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-gray-400">In Review</p>
-              <p className="text-xs font-bold text-amber-400 tabular-nums">{formatRupees(wallet?.locked_balance || 0)}</p>
-            </div>
+      {/* Visa-Style Gradient Blue Available Balance Card (Matching Screenshot 2) */}
+      <div className="navy-card-grad relative overflow-hidden rounded-2xl p-4 shadow-lg border border-blue-400/20">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-semibold text-blue-100">
+            <RiWallet3Fill className="h-4 w-4 text-amber-300" />
+            <span>Available balance</span>
           </div>
+          <button
+            type="button"
+            onClick={onOpenDeposit}
+            className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-400"
+          >
+            <RiArrowDownCircleFill className="h-3.5 w-3.5" />
+            <span>Deposit</span>
+          </button>
+        </div>
+
+        <div className="mt-2 flex items-center gap-2">
+          <span className="text-3xl font-black text-white tabular-nums">
+            {formatRupees(wallet?.balance || 0)}
+          </span>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            className="rounded-full p-1 text-blue-100/80 hover:bg-white/10 hover:text-white transition"
+          >
+            <RiRefreshLine className={`h-4 w-4 ${spinning ? 'animate-spin text-emerald-300' : ''}`} />
+          </button>
+        </div>
+
+        <div className="mt-5 flex items-center justify-between">
+          <div className="h-5 w-7 rounded bg-white/25 border border-white/30" />
+          <span className="font-mono text-xs tracking-widest text-blue-100/80">**** &nbsp;****</span>
         </div>
       </div>
 
-      {/* Wallet Sub-Navigation */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#1b1d22] p-1.5">
-        <button
-          type="button"
-          onClick={() => setTab('withdraw')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-            tab === 'withdraw' ? 'bg-[#e11d48] text-white' : 'text-gray-400 hover:text-white'
-          }`}
-        >
-          <RiArrowUpCircleFill className="h-4 w-4" />
-          <span>Withdraw</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('ledger')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-            tab === 'ledger' ? 'bg-[#16a34a] text-white' : 'text-gray-400 hover:text-white'
-          }`}
-        >
-          <RiFileList3Fill className="h-4 w-4" />
-          <span>All History</span>
-        </button>
-      </div>
-
-      {/* Redesigned Withdraw Page */}
-      {tab === 'withdraw' && (
+      {tab === 'withdraw' ? (
         <div className="space-y-3.5">
-          <div className="rounded-xl bg-[#1b1d22] p-4 space-y-4">
+          {/* Fast UPI Payment Callout Banner (Matching Screenshot 2) */}
+          <div className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#3b82f6] p-3.5 shadow">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#2563eb] font-black text-sm">
+              UPI
+            </div>
+            <div>
+              <p className="text-xs font-extrabold text-white">Fast Pay UPI</p>
+              <p className="text-[11px] text-blue-100">Supports UPI &amp; Bank IMPS for fast payouts</p>
+            </div>
+          </div>
+
+          {/* Method Selector Tiles (Matching Screenshot 2) */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMethodTab('bank');
+                const first = accounts.find((a) => a.method === 'bank');
+                if (first) setSelectedAccountId(String(first.id));
+              }}
+              className={`flex flex-col items-center justify-center gap-1.5 rounded-xl py-3.5 border transition ${
+                methodTab === 'bank'
+                  ? 'bg-[#2c3880] border-blue-400 text-white'
+                  : 'bg-[#252c64] border-[#323b7a] text-blue-200/70'
+              }`}
+            >
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400">
+                <RiBankFill className="h-5 w-5" />
+              </div>
+              <span className="text-[11px] font-bold uppercase tracking-wide">Bank Card</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMethodTab('upi');
+                const first = accounts.find((a) => a.method === 'upi');
+                if (first) setSelectedAccountId(String(first.id));
+              }}
+              className={`flex flex-col items-center justify-center gap-1.5 rounded-xl py-3.5 border transition ${
+                methodTab === 'upi'
+                  ? 'bg-[#2c3880] border-blue-400 text-white'
+                  : 'bg-[#252c64] border-[#323b7a] text-blue-200/70'
+              }`}
+            >
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#1e293b]">
+                <RiQrCodeFill className="h-5 w-5" />
+              </div>
+              <span className="text-[11px] font-bold uppercase tracking-wide">UPI</span>
+            </button>
+          </div>
+
+          {/* Payout Account Picker / Add Form */}
+          <div className="rounded-xl bg-[#252c64] border border-[#323b7a] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white">Select Payout Account</h3>
+              <span className="text-xs font-bold text-white">
+                {methodTab === 'upi' ? 'Saved UPI Accounts' : 'Saved Bank Cards'}
+              </span>
               <button
                 type="button"
-                onClick={() => setShowAddAccount((s) => !s)}
-                className="flex items-center gap-1 text-xs font-bold text-emerald-400 hover:underline"
+                onClick={() => {
+                  setNewMethod(methodTab);
+                  setShowAddAccount((s) => !s);
+                }}
+                className="flex items-center gap-1 text-xs font-bold text-sky-400 hover:underline"
               >
                 <RiAddCircleFill className="h-4 w-4" />
                 <span>{showAddAccount ? 'Cancel' : 'Add Account'}</span>
@@ -235,13 +286,13 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
             </div>
 
             {showAddAccount ? (
-              <form onSubmit={handleAddAccount} className="space-y-3 rounded-xl bg-[#121316] p-3.5">
+              <form onSubmit={handleAddAccount} className="space-y-2.5 rounded-xl bg-[#191f4a] p-3">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setNewMethod('upi')}
                     className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold ${
-                      newMethod === 'upi' ? 'bg-[#16a34a] text-white' : 'bg-[#1b1d22] text-gray-400'
+                      newMethod === 'upi' ? 'bg-[#3b82f6] text-white' : 'bg-[#252c64] text-blue-200'
                     }`}
                   >
                     <RiQrCodeFill className="h-4 w-4" /> UPI ID
@@ -250,10 +301,10 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                     type="button"
                     onClick={() => setNewMethod('bank')}
                     className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold ${
-                      newMethod === 'bank' ? 'bg-[#16a34a] text-white' : 'bg-[#1b1d22] text-gray-400'
+                      newMethod === 'bank' ? 'bg-[#3b82f6] text-white' : 'bg-[#252c64] text-blue-200'
                     }`}
                   >
-                    <RiBankFill className="h-4 w-4" /> Bank IMPS
+                    <RiBankFill className="h-4 w-4" /> Bank Card
                   </button>
                 </div>
 
@@ -264,7 +315,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                     value={upiId}
                     onChange={(e) => setUpiId(e.target.value)}
                     placeholder="Enter UPI ID (e.g. player@okaxis)"
-                    className="w-full rounded-lg bg-[#1b1d22] px-3 py-2.5 text-xs text-white outline-none"
+                    className="w-full rounded-lg bg-[#252c64] px-3 py-2.5 text-xs text-white outline-none"
                   />
                 ) : (
                   <div className="space-y-2">
@@ -274,15 +325,15 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                       value={holderName}
                       onChange={(e) => setHolderName(e.target.value)}
                       placeholder="Account Holder Name"
-                      className="w-full rounded-lg bg-[#1b1d22] px-3 py-2.5 text-xs text-white outline-none"
+                      className="w-full rounded-lg bg-[#252c64] px-3 py-2.5 text-xs text-white outline-none"
                     />
                     <input
                       type="text"
                       required
                       value={bankName}
                       onChange={(e) => setBankName(e.target.value)}
-                      placeholder="Bank Name (e.g. HDFC / SBI)"
-                      className="w-full rounded-lg bg-[#1b1d22] px-3 py-2.5 text-xs text-white outline-none"
+                      placeholder="Bank Name"
+                      className="w-full rounded-lg bg-[#252c64] px-3 py-2.5 text-xs text-white outline-none"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <input
@@ -291,7 +342,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                         value={accountNumber}
                         onChange={(e) => setAccountNumber(e.target.value)}
                         placeholder="Account Number"
-                        className="w-full rounded-lg bg-[#1b1d22] px-3 py-2.5 text-xs text-white outline-none"
+                        className="w-full rounded-lg bg-[#252c64] px-3 py-2.5 text-xs text-white outline-none"
                       />
                       <input
                         type="text"
@@ -299,7 +350,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                         value={ifsc}
                         onChange={(e) => setIfsc(e.target.value)}
                         placeholder="IFSC Code"
-                        className="w-full rounded-lg bg-[#1b1d22] px-3 py-2.5 text-xs text-white outline-none"
+                        className="w-full rounded-lg bg-[#252c64] px-3 py-2.5 text-xs text-white outline-none"
                       />
                     </div>
                   </div>
@@ -307,164 +358,155 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
 
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-[#16a34a] py-2.5 text-xs font-bold text-white hover:bg-[#15803d]"
+                  className="w-full rounded-lg bg-[#3b82f6] py-2.5 text-xs font-bold text-white hover:bg-[#2563eb]"
                 >
-                  Save Payout Account
+                  Save Account
                 </button>
               </form>
-            ) : accounts.length === 0 ? (
+            ) : filteredAccounts.length === 0 ? (
               <button
                 type="button"
-                onClick={() => setShowAddAccount(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#121316] py-5 text-xs font-semibold text-gray-300 hover:text-emerald-400"
+                onClick={() => {
+                  setNewMethod(methodTab);
+                  setShowAddAccount(true);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#191f4a] py-4 text-xs font-semibold text-blue-200 hover:text-white"
               >
-                <RiAddCircleFill className="h-4 w-4 text-emerald-400" />
-                <span>Add your UPI ID or Bank Account to withdraw</span>
+                <RiAddCircleFill className="h-4 w-4 text-sky-400" />
+                <span>Add a {methodTab === 'upi' ? 'UPI ID' : 'Bank Card'} to withdraw</span>
               </button>
             ) : (
-              <div className="space-y-2">
-                {accounts.map((acc) => {
+              <div className="space-y-1.5">
+                {filteredAccounts.map((acc) => {
                   const selected = String(acc.id) === selectedAccountId;
                   return (
                     <button
                       key={acc.id}
                       type="button"
                       onClick={() => setSelectedAccountId(String(acc.id))}
-                      className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left transition ${
-                        selected ? 'bg-emerald-500/15 ring-1 ring-emerald-500' : 'bg-[#121316] hover:bg-[#16181d]'
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition ${
+                        selected ? 'bg-[#3b82f6]/20 ring-1 ring-blue-400' : 'bg-[#191f4a]'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-emerald-400">
-                          {acc.method === 'upi' ? <RiQrCodeFill className="h-4 w-4" /> : <RiBankFill className="h-4 w-4" />}
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold text-white">{acc.label}</p>
-                          <p className="text-[10px] uppercase text-gray-400">{acc.method}</p>
-                        </div>
-                      </div>
-                      {selected && <RiCheckboxCircleFill className="h-4 w-4 text-emerald-400" />}
+                      <span className="text-xs font-bold text-white">{acc.label}</span>
+                      {selected && <RiCheckboxCircleFill className="h-4 w-4 text-sky-400" />}
                     </button>
                   );
                 })}
               </div>
             )}
+          </div>
 
-            {/* Amount Selector */}
-            <form onSubmit={handleWithdraw} className="space-y-3 pt-1">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-gray-300">Withdrawal Amount</label>
+          {/* Transaction Rules / Wager Check Row (Matching Screenshot 2) */}
+          <div className="rounded-xl bg-[#252c64] border border-[#323b7a] px-3.5 py-3 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-2 text-blue-100">
+                <RiFileList3Fill className="h-4 w-4 text-sky-400" />
+                <span>Need to bet before withdrawal</span>
+              </span>
+              {wallet?.can_withdraw === false ? (
                 <button
                   type="button"
-                  onClick={() => setWdAmount(Math.min(50000, Math.max(100, maxRupees)))}
-                  className="text-[11px] font-bold text-emerald-400 hover:underline"
+                  onClick={onPlayNow}
+                  className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-300 hover:underline"
                 >
-                  MAX (₹{maxRupees.toLocaleString('en-IN')})
+                  Play Now <RiArrowRightSLine className="h-4 w-4" />
                 </button>
-              </div>
+              ) : (
+                <span className="font-bold text-emerald-400">Completed</span>
+              )}
+            </div>
 
-              <div className="grid grid-cols-5 gap-1.5">
-                {WITHDRAW_PRESETS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setWdAmount(p)}
-                    className={`rounded-lg py-2 text-xs font-bold tabular-nums transition ${
-                      Number(wdAmount) === p ? 'bg-[#e11d48] text-white' : 'bg-[#121316] text-gray-300 hover:bg-[#262930]'
-                    }`}
-                  >
-                    ₹{p}
-                  </button>
-                ))}
+            {wallet?.can_withdraw === false && (
+              <div className="space-y-1">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#171c42]">
+                  <div className="h-full bg-amber-400 transition-all" style={{ width: `${Math.max(4, wagerPct)}%` }} />
+                </div>
+                <p className="text-[11px] text-amber-200 tabular-nums">
+                  {wallet.total_wagered === 0
+                    ? 'Place at least one bet in WinGo before requesting a withdrawal.'
+                    : `Bet ${formatRupees(wallet.remaining_wager || 0)} more (${formatRupees(wallet.total_wagered || 0)} / ${formatRupees(wallet.real_deposited || 0)})`}
+                </p>
               </div>
+            )}
+          </div>
 
+          {/* Withdraw Amount Card with White Pill Input (Matching Screenshot 2) */}
+          <form
+            onSubmit={handleWithdraw}
+            className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-4 space-y-3.5"
+          >
+            <div className="flex items-center gap-2 text-sm font-extrabold text-white">
+              <RiWallet3Fill className="h-4 w-4 text-sky-400" />
+              <span>Withdraw Amount</span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {WITHDRAW_PRESETS.map((p) => (
+                <button
+                  key={p.val}
+                  type="button"
+                  onClick={() => setWdAmount(p.val)}
+                  className={`rounded-lg py-2 text-xs font-bold tabular-nums border transition ${
+                    Number(wdAmount) === p.val
+                      ? 'bg-[#3b82f6] border-blue-400 text-white'
+                      : 'bg-[#191f4a] border-[#323b7a] text-blue-100 hover:border-blue-400/60'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            {/* White Pill Input matching Screenshot 2 */}
+            <div className="flex items-center rounded-full bg-white px-4 py-2.5 text-gray-900">
+              <span className="text-base font-extrabold text-[#3b82f6] pr-2.5 border-r border-gray-300">₹</span>
               <input
                 type="number"
                 min={100}
                 max={50000}
                 value={wdAmount}
                 onChange={(e) => setWdAmount(e.target.value)}
-                className="w-full rounded-xl bg-[#121316] px-3.5 py-3 text-base font-extrabold text-white outline-none tabular-nums"
-                placeholder="Enter amount (₹100 – ₹50,000)"
+                className="flex-1 bg-transparent px-3 text-sm font-extrabold text-gray-900 outline-none tabular-nums"
+                placeholder="0"
               />
-
-              {/* Fee, Wager & Net Receive Summary */}
-              <div className="rounded-xl bg-[#121316] p-3 space-y-1.5 text-xs">
-                <div className="flex justify-between text-gray-400">
-                  <span>Need to bet before withdrawal</span>
-                  {wallet?.can_withdraw === false ? (
-                    <span className="font-bold text-amber-300 tabular-nums">
-                      {wallet.total_wagered === 0
-                        ? `Bet ${formatRupees(Math.max(100, wallet.remaining_wager || 0))} required`
-                        : `${formatRupees(wallet.remaining_wager || 0)} left`}
-                    </span>
-                  ) : (
-                    <span className="font-bold text-emerald-400">Completed</span>
-                  )}
-                </div>
-                <div className="flex justify-between text-gray-400">
-                  <span>Processing Fee</span>
-                  <span className="font-semibold text-emerald-400">₹0.00 (Free)</span>
-                </div>
-                <div className="flex justify-between text-gray-200 font-bold">
-                  <span>You Will Receive</span>
-                  <span className="text-white tabular-nums">₹{Number(wdAmount || 0).toLocaleString('en-IN')}.00</span>
-                </div>
-              </div>
-
-              {wallet && wallet.can_withdraw === false && (() => {
-                const wagerPct =
-                  (wallet.real_deposited || 0) > 0
-                    ? Math.min(100, Math.round(((wallet.total_wagered || 0) / wallet.real_deposited) * 100))
-                    : 0;
-                return (
-                  <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2.5 text-xs text-amber-200 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <p className="font-bold text-amber-300">Need to bet before withdrawal</p>
-                      <span className="text-[11px] font-bold text-amber-200 tabular-nums">
-                        {formatRupees(wallet.total_wagered || 0)} / {formatRupees(wallet.real_deposited || 0)}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/40">
-                      <div className="h-full bg-amber-400 transition-all" style={{ width: `${Math.max(4, wagerPct)}%` }} />
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[11px]">
-                        {wallet.total_wagered === 0
-                          ? 'Place at least one bet in WinGo before requesting a withdrawal.'
-                          : `Bet ${formatRupees(wallet.remaining_wager || 0)} more to unlock withdrawals (1x deposit turnover).`}
-                      </p>
-                      {onPlayNow && (
-                        <button
-                          type="button"
-                          onClick={onPlayNow}
-                          className="shrink-0 rounded-md bg-amber-400 px-2.5 py-1 text-[10px] font-black text-gray-950 hover:bg-amber-300"
-                        >
-                          Play Now
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
-
               <button
-                type="submit"
-                disabled={submitting || (wallet && wallet.can_withdraw === false)}
-                className="w-full rounded-lg bg-[#e11d48] py-3 text-sm font-bold text-white hover:bg-[#be123c] disabled:opacity-50 disabled:cursor-not-allowed transition"
+                type="button"
+                onClick={() => setWdAmount(Math.min(50000, Math.max(100, maxRupees)))}
+                className="text-xs font-extrabold text-[#3b82f6] hover:underline"
               >
-                {submitting ? 'Submitting...' : `Withdraw ₹${Number(wdAmount || 0).toLocaleString('en-IN')}`}
+                All
               </button>
-            </form>
-          </div>
+            </div>
 
-          {/* Recent Withdrawals Status */}
-          {recentWithdrawals.length > 0 && (
-            <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-[#262930]">
-                <span className="text-xs font-bold text-gray-300">Recent Withdrawals</span>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-rose-400 font-semibold">Withdrawable balance</span>
+                <span className="text-rose-400 font-bold tabular-nums">{formatRupees(wallet?.balance || 0)}</span>
               </div>
-              <div className="divide-y divide-[#262930]">
+              <div className="flex justify-between">
+                <span className="text-blue-200/80">Withdrawal amount received</span>
+                <span className="text-amber-400 font-extrabold tabular-nums">
+                  ₹{Number(wdAmount || 0).toLocaleString('en-IN')}.00
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting || (wallet && wallet.can_withdraw === false)}
+              className="w-full rounded-full bg-gradient-to-r from-[#3b82f6] to-[#2563eb] py-3 text-sm font-extrabold text-white shadow hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed transition"
+            >
+              {submitting ? 'Submitting...' : 'Withdraw'}
+            </button>
+          </form>
+
+          {recentWithdrawals.length > 0 && (
+            <div className="rounded-xl bg-[#252c64] border border-[#323b7a] overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-[#323b7a]">
+                <span className="text-xs font-bold text-blue-100">Recent Withdrawals</span>
+              </div>
+              <div className="divide-y divide-[#323b7a]">
                 {recentWithdrawals.map((w) => (
                   <div key={w.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
                     <div className="flex items-center gap-2.5">
@@ -473,16 +515,16 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                       ) : w.status === 'pending' ? (
                         <RiTimeFill className="h-4 w-4 text-amber-400" />
                       ) : (
-                        <RiCloseCircleFill className="h-4 w-4 text-red-400" />
+                        <RiCloseCircleFill className="h-4 w-4 text-rose-400" />
                       )}
                       <div>
-                        <p className="font-semibold text-gray-200">{w.note}</p>
-                        <p className="text-[10px] font-mono text-gray-500">{w.reference_id}</p>
+                        <p className="font-semibold text-white">{w.note}</p>
+                        <p className="text-[10px] font-mono text-blue-200/60">{w.reference_id}</p>
                       </div>
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-white tabular-nums">{formatRupees(w.amount)}</p>
-                      <p className="text-[10px] capitalize text-gray-400">{w.status}</p>
+                      <p className="text-[10px] capitalize text-blue-200/70">{w.status}</p>
                     </div>
                   </div>
                 ))}
@@ -490,13 +532,10 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
             </div>
           )}
         </div>
-      )}
-
-      {/* Full Transaction Ledger */}
-      {tab === 'ledger' && (
-        <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
-          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#262930]">
-            <span className="text-xs font-bold text-gray-300">Transactions</span>
+      ) : (
+        <div className="rounded-xl bg-[#252c64] border border-[#323b7a] overflow-hidden">
+          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#323b7a]">
+            <span className="text-xs font-bold text-white">Transactions</span>
             <div className="flex gap-1">
               {['all', 'deposit', 'withdraw', 'bet', 'win'].map((f) => (
                 <button
@@ -504,7 +543,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                   type="button"
                   onClick={() => setFilter(f)}
                   className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
-                    filter === f ? 'bg-[#16a34a] text-white' : 'text-gray-400 hover:text-white'
+                    filter === f ? 'bg-[#3b82f6] text-white' : 'text-blue-200/70 hover:text-white'
                   }`}
                 >
                   {f}
@@ -513,7 +552,7 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
             </div>
           </div>
 
-          <div className="divide-y divide-[#262930] max-h-96 overflow-y-auto no-scrollbar">
+          <div className="divide-y divide-[#323b7a] max-h-96 overflow-y-auto no-scrollbar">
             {txs.map((t) => {
               const isPositive = t.type === 'deposit' || t.type === 'win' || t.type === 'refund';
               return (
@@ -524,26 +563,32 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                       <span
                         className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                           t.status === 'completed'
-                            ? 'bg-emerald-500/15 text-emerald-400'
+                            ? 'bg-emerald-500/20 text-emerald-300'
                             : t.status === 'pending'
-                            ? 'bg-amber-500/15 text-amber-300'
-                            : 'bg-red-500/15 text-red-400'
+                            ? 'bg-amber-500/20 text-amber-300'
+                            : 'bg-rose-500/20 text-rose-300'
                         }`}
                       >
                         {t.status}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-gray-400">{t.note}</p>
-                    <p className="text-[10px] font-mono text-gray-500">{t.reference_id}</p>
+                    <p className="mt-0.5 text-[11px] text-blue-200/80">{t.note}</p>
+                    <p className="text-[10px] font-mono text-blue-200/50">{t.reference_id}</p>
                   </div>
-                  <span className={`text-xs font-extrabold tabular-nums ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+                  <span
+                    className={`text-xs font-extrabold tabular-nums ${
+                      isPositive ? 'text-emerald-400' : 'text-rose-400'
+                    }`}
+                  >
                     {isPositive ? '+' : '-'}
                     {formatRupees(t.amount)}
                   </span>
                 </div>
               );
             })}
-            {txs.length === 0 && <p className="py-8 text-center text-xs text-gray-500">No transactions found.</p>}
+            {txs.length === 0 && (
+              <p className="py-8 text-center text-xs text-blue-200/60">No transactions found.</p>
+            )}
           </div>
         </div>
       )}

@@ -101,7 +101,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
       }}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75"
     >
-      <div className="w-full max-w-[430px] overflow-hidden rounded-t-2xl bg-[#1b1d22] border-t border-[#262930] animate-sheet-up">
+      <div className="w-full max-w-[430px] overflow-hidden rounded-t-2xl bg-[#1d2353] border-t border-[#323b7a] animate-sheet-up">
         {/* Header */}
         <div className={`${headerColor} px-4 py-3 text-center relative`}>
           <p className="text-xs font-semibold text-white/90">WinGo {activeRoom} • {currentPeriod}</p>
@@ -119,7 +119,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
 
         <div className="p-4 space-y-3.5">
           {/* Live Wallet Balance Bar */}
-          <div className="flex items-center justify-between rounded-lg bg-[#121316] px-3 py-2 text-xs">
+          <div className="flex items-center justify-between rounded-lg bg-[#191f4a] border border-[#323b7a]/60 px-3 py-2 text-xs">
             <span className="text-gray-400">Available Wallet</span>
             <span className="font-extrabold text-emerald-400 tabular-nums">
               {formatRupees(wallet?.balance || 0)}
@@ -134,14 +134,14 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                 <button
                   type="button"
                   onClick={() => setStake(Math.max(1, Math.floor(baseAmount / 2)))}
-                  className="rounded bg-[#121316] px-2 py-1 text-[10px] font-bold text-gray-300 hover:text-white"
+                  className="rounded bg-[#191f4a] border border-[#323b7a]/60 px-2 py-1 text-[10px] font-bold text-gray-300 hover:text-white"
                 >
                   1/2
                 </button>
                 <button
                   type="button"
                   onClick={() => setStake(Math.max(1, baseAmount * 2))}
-                  className="rounded bg-[#121316] px-2 py-1 text-[10px] font-bold text-gray-300 hover:text-white"
+                  className="rounded bg-[#191f4a] border border-[#323b7a]/60 px-2 py-1 text-[10px] font-bold text-gray-300 hover:text-white"
                 >
                   2x
                 </button>
@@ -154,7 +154,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                 >
                   MAX
                 </button>
-                <div className="flex items-center rounded-lg bg-[#121316] px-2.5 py-1.5">
+                <div className="flex items-center rounded-lg bg-[#191f4a] border border-[#323b7a] px-2.5 py-1.5">
                   <span className="text-xs font-bold text-emerald-400 mr-1">₹</span>
                   <input
                     type="text"
@@ -183,7 +183,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                   type="button"
                   onClick={() => setStake(amt)}
                   className={`rounded-lg py-1.5 text-xs font-bold tabular-nums transition ${
-                    Number(baseAmountInput) === amt ? `${headerColor} text-white` : 'bg-[#121316] text-gray-300'
+                    Number(baseAmountInput) === amt ? `${headerColor} text-white` : 'bg-[#191f4a] border border-[#323b7a]/60 text-gray-300'
                   }`}
                 >
                   ₹{amt}
@@ -199,7 +199,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
               <button
                 type="button"
                 onClick={() => setMultiplierInput(String(Math.max(1, multiplier - 1)))}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#121316] text-white hover:bg-[#262930]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#191f4a] border border-[#323b7a]/60 text-white hover:bg-[#252c64]"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -214,12 +214,12 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                 onBlur={() => {
                   if (!multiplierInput || Number(multiplierInput) < 1) setMultiplierInput('1');
                 }}
-                className="w-20 rounded-lg bg-[#121316] py-1.5 text-center text-sm font-extrabold text-white outline-none tabular-nums"
+                className="w-20 rounded-lg bg-[#191f4a] border border-[#323b7a] py-1.5 text-center text-sm font-extrabold text-white outline-none tabular-nums"
               />
               <button
                 type="button"
                 onClick={() => setMultiplierInput(String(multiplier + 1))}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#121316] text-white hover:bg-[#262930]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#191f4a] border border-[#323b7a]/60 text-white hover:bg-[#252c64]"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -234,7 +234,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                 type="button"
                 onClick={() => setMultiplierInput(String(m))}
                 className={`rounded-lg py-1.5 text-xs font-bold tabular-nums transition ${
-                  multiplier === m ? `${headerColor} text-white` : 'bg-[#121316] text-gray-400'
+                  multiplier === m ? `${headerColor} text-white` : 'bg-[#191f4a] border border-[#323b7a]/60 text-slate-300'
                 }`}
               >
                 X{m}
@@ -243,7 +243,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
           </div>
 
           {/* Payout Preview */}
-          <div className="flex items-center justify-between rounded-xl bg-[#121316] px-3 py-2.5 text-xs">
+          <div className="flex items-center justify-between rounded-xl bg-[#191f4a] border border-[#323b7a]/60 px-3 py-2.5 text-xs">
             <span className="text-gray-400">Potential Win (~{estMultiplier}x)</span>
             <span className="font-extrabold text-emerald-400 tabular-nums">
               ₹{(totalRupees * estMultiplier).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
@@ -264,7 +264,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
 
         {/* Bottom Action Bar */}
         {needsDeposit ? (
-          <div className="border-t border-[#262930] bg-[#1b1d22] p-3.5 space-y-2.5 text-center">
+          <div className="border-t border-[#323b7a] bg-[#1d2353] p-3.5 space-y-2.5 text-center">
             <p className="text-xs font-bold text-amber-300">
               Deposit at least ₹999 to unlock playing &amp; use your ₹10 bonus
             </p>
@@ -272,7 +272,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg bg-[#262930] py-2.5 text-xs font-bold text-gray-300"
+                className="rounded-xl bg-[#252c64] border border-[#323b7a] py-2.5 text-xs font-bold text-gray-200"
               >
                 Cancel
               </button>
@@ -282,14 +282,14 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                   onClose();
                   onOpenDeposit?.();
                 }}
-                className="col-span-2 rounded-lg bg-[#16a34a] py-2.5 text-xs font-extrabold text-white hover:bg-[#15803d]"
+                className="col-span-2 rounded-xl bg-[#3b82f6] py-2.5 text-xs font-extrabold text-white hover:bg-[#2563eb]"
               >
                 Deposit ₹999 to Play
               </button>
             </div>
           </div>
         ) : insufficientBalance ? (
-          <div className="border-t border-[#262930] bg-[#1b1d22] p-3.5 space-y-2 text-center">
+          <div className="border-t border-[#323b7a] bg-[#1d2353] p-3.5 space-y-2 text-center">
             <p className="text-xs font-bold text-red-400">
               Insufficient balance for ₹{totalRupees.toLocaleString('en-IN')} bet
             </p>
@@ -297,7 +297,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg bg-[#262930] py-2.5 text-xs font-bold text-gray-300"
+                className="rounded-xl bg-[#252c64] border border-[#323b7a] py-2.5 text-xs font-bold text-gray-200"
               >
                 Cancel
               </button>
@@ -307,18 +307,18 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
                   onClose();
                   onOpenDeposit?.();
                 }}
-                className="col-span-2 rounded-lg bg-[#16a34a] py-2.5 text-xs font-extrabold text-white hover:bg-[#15803d]"
+                className="col-span-2 rounded-xl bg-[#3b82f6] py-2.5 text-xs font-extrabold text-white hover:bg-[#2563eb]"
               >
                 Deposit Funds
               </button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-3 border-t border-[#262930]">
+          <div className="grid grid-cols-3 border-t border-[#323b7a]">
             <button
               type="button"
               onClick={onClose}
-              className="bg-[#121316] py-3.5 text-sm font-bold text-gray-300 hover:bg-white/5"
+              className="bg-[#191f4a] py-3.5 text-sm font-bold text-gray-300 hover:bg-white/5"
             >
               Cancel
             </button>

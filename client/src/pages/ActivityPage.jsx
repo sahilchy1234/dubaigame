@@ -146,7 +146,7 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
       </div>
 
       {/* Sub-Navigation */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#1b1d22] p-1">
+      <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#252c64] border border-[#323b7a] p-1">
         {[
           { key: 'vip', label: 'VIP Club', icon: RiVipCrownFill },
           { key: 'daily', label: 'Daily Streak', icon: RiCalendarCheckFill },
@@ -162,8 +162,8 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                 playTone('click', soundEnabled);
                 setSubTab(t.key);
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-                active ? 'bg-[#16a34a] text-white' : 'text-gray-400 hover:text-white'
+              className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+                active ? 'bg-[#3b82f6] text-white' : 'text-slate-300 hover:text-white'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -193,8 +193,8 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                     selected
                       ? 'bg-amber-400 text-gray-950'
                       : t.unlocked
-                      ? 'bg-[#1b1d22] text-amber-300 hover:bg-[#24272f]'
-                      : 'bg-[#1b1d22] text-gray-500 hover:text-gray-300'
+                      ? 'bg-[#252c64] border border-[#323b7a] text-amber-300 hover:bg-[#2c3475]'
+                      : 'bg-[#252c64] border border-[#323b7a]/70 text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   V{t.level}
@@ -210,7 +210,7 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
           </div>
 
           {/* Interactive Luxury VIP Card */}
-          <div className="relative overflow-hidden rounded-xl bg-[#1b1d22]">
+          <div className="relative overflow-hidden rounded-2xl bg-[#252c64] border border-[#323b7a]">
             <img
               src={style.img}
               alt={activeTier.name}
@@ -299,20 +299,20 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
 
           {/* 3-Column Personal VIP Snapshot */}
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-[#1b1d22] p-3 text-center">
-              <p className="text-[10px] text-gray-400">My Rebate</p>
+            <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-3 text-center">
+              <p className="text-[10px] text-slate-300">My Rebate</p>
               <p className="mt-0.5 text-base font-black text-emerald-400 tabular-nums">
                 {(currentTier.rebateRate * 100).toFixed(2)}%
               </p>
             </div>
-            <div className="rounded-xl bg-[#1b1d22] p-3 text-center">
-              <p className="text-[10px] text-gray-400">VIP Earned</p>
+            <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-3 text-center">
+              <p className="text-[10px] text-slate-300">VIP Earned</p>
               <p className="mt-0.5 text-base font-black text-amber-300 tabular-nums">
                 {formatRupees(vip?.totalVipRewardsPaise || 0)}
               </p>
             </div>
-            <div className="rounded-xl bg-[#1b1d22] p-3 text-center">
-              <p className="text-[10px] text-gray-400">Withdraw Cap</p>
+            <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-3 text-center">
+              <p className="text-[10px] text-slate-300">Withdraw Cap</p>
               <p className="mt-0.5 text-xs font-extrabold text-white mt-1.5">
                 {currentTier.withdrawLimit}
               </p>
@@ -327,7 +327,7 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
             </h3>
 
             {/* Selected Tier Level-Up Bonus */}
-            <div className="flex items-center justify-between rounded-xl bg-[#1b1d22] p-3.5">
+            <div className="flex items-center justify-between rounded-2xl bg-[#252c64] border border-[#323b7a] p-3.5">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
                   <RiTrophyFill className="h-5 w-5" />
@@ -343,7 +343,7 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                 </div>
               </div>
               {activeTier.levelUpPaise === 0 ? (
-                <span className="rounded-lg bg-[#262930] px-3 py-1.5 text-[11px] font-bold text-gray-400">
+                <span className="rounded-lg bg-[#191f4a] border border-[#323b7a] px-3 py-1.5 text-[11px] font-bold text-slate-300">
                   Starter
                 </span>
               ) : activeTier.levelUpClaimed ? (
@@ -367,14 +367,14 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                   {busyAction === `lvl-${activeTier.level}` ? '...' : 'Claim'}
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-[#262930] px-3 py-1.5 text-[11px] font-bold text-gray-400">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[#191f4a] border border-[#323b7a] px-3 py-1.5 text-[11px] font-bold text-slate-300">
                   <RiLock2Fill className="h-3 w-3" /> Locked
                 </span>
               )}
             </div>
 
             {/* Monthly VIP Salary */}
-            <div className="flex items-center justify-between rounded-xl bg-[#1b1d22] p-3.5">
+            <div className="flex items-center justify-between rounded-2xl bg-[#252c64] border border-[#323b7a] p-3.5">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/15 text-purple-300">
                   <RiGiftFill className="h-5 w-5" />
@@ -410,14 +410,14 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                   {busyAction === 'monthly' ? '...' : 'Claim'}
                 </button>
               ) : (
-                <span className="rounded-lg bg-[#262930] px-3 py-1.5 text-[11px] font-bold text-gray-400">
+                <span className="rounded-lg bg-[#191f4a] border border-[#323b7a] px-3 py-1.5 text-[11px] font-bold text-slate-300">
                   VIP 1+
                 </span>
               )}
             </div>
 
             {/* Instant Betting Rebate */}
-            <div className="flex items-center justify-between rounded-xl bg-[#1b1d22] p-3.5">
+            <div className="flex items-center justify-between rounded-2xl bg-[#252c64] border border-[#323b7a] p-3.5">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
                   <RiRefund2Fill className="h-5 w-5" />
@@ -445,8 +445,8 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                 }
                 className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
                   !user || vip?.rebate?.canClaim
-                    ? 'bg-[#16a34a] text-white hover:bg-[#15803d]'
-                    : 'bg-[#262930] text-gray-500 cursor-not-allowed'
+                    ? 'bg-[#3b82f6] text-white hover:bg-[#2563eb]'
+                    : 'bg-[#191f4a] text-slate-400 cursor-not-allowed'
                 }`}
               >
                 {busyAction === 'rebate' ? '...' : 'Claim'}
@@ -455,15 +455,15 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
           </div>
 
           {/* Selected Tier Perks Breakdown */}
-          <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#262930]">
+          <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#323b7a]">
               <span className="flex items-center gap-1.5 text-xs font-bold text-white">
                 <RiShieldStarFill className="h-4 w-4 text-amber-400" />
                 <span>{activeTier.badge} {activeTier.name} Privileges</span>
               </span>
-              <span className="text-[10px] font-semibold text-gray-400">Min {formatRupees(activeTier.wagerPaise)}</span>
+              <span className="text-[10px] font-semibold text-slate-300">Min {formatRupees(activeTier.wagerPaise)}</span>
             </div>
-            <div className="divide-y divide-[#262930] text-xs">
+            <div className="divide-y divide-[#323b7a] text-xs">
               <div className="flex justify-between px-4 py-2.5">
                 <span className="text-gray-400">Level-Up Cash Bonus</span>
                 <span className="font-bold text-amber-300 tabular-nums">{formatRupees(activeTier.levelUpPaise)}</span>
@@ -488,7 +488,7 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
           </div>
 
           {/* Interactive Cashback Calculator (High-Conversion Feature) */}
-          <div className="rounded-xl bg-[#1b1d22] p-4 space-y-3">
+          <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-bold text-white">
                 <RiCalculatorFill className="h-4 w-4 text-emerald-400" />
@@ -514,14 +514,14 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-lg bg-[#121316] p-2.5 text-center">
-                <p className="text-[10px] text-gray-400">Daily Cashback</p>
+              <div className="rounded-lg bg-[#191f4a] border border-[#323b7a]/60 p-2.5 text-center">
+                <p className="text-[10px] text-slate-300">Daily Cashback</p>
                 <p className="mt-0.5 text-sm font-black text-emerald-400 tabular-nums">
                   ₹{estDailyCashback.toFixed(2)}
                 </p>
               </div>
-              <div className="rounded-lg bg-[#121316] p-2.5 text-center">
-                <p className="text-[10px] text-gray-400">Monthly Passive Bonus</p>
+              <div className="rounded-lg bg-[#191f4a] border border-[#323b7a]/60 p-2.5 text-center">
+                <p className="text-[10px] text-slate-300">Monthly Passive Bonus</p>
                 <p className="mt-0.5 text-sm font-black text-amber-300 tabular-nums">
                   ₹{estMonthlyCashback.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                 </p>
@@ -530,17 +530,17 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
           </div>
 
           {/* All Tiers Comparison Ladder */}
-          <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-[#262930]">
-              <span className="text-xs font-bold text-gray-300">All VIP Tiers</span>
+          <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-[#323b7a]">
+              <span className="text-xs font-bold text-slate-200">All VIP Tiers</span>
             </div>
-            <div className="grid grid-cols-4 bg-[#121316] px-3 py-2 text-[10px] font-bold uppercase text-gray-400">
+            <div className="grid grid-cols-4 bg-[#191f4a] px-3 py-2 text-[10px] font-bold uppercase text-slate-300">
               <span>Tier</span>
               <span className="text-right">Wager</span>
               <span className="text-right">Bonus</span>
               <span className="text-right">Rebate</span>
             </div>
-            <div className="divide-y divide-[#262930] text-xs">
+            <div className="divide-y divide-[#323b7a] text-xs">
               {tiers.slice(1).map((t) => (
                 <button
                   key={t.level}
@@ -567,7 +567,7 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate('game')}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#16a34a] py-3 text-xs font-black uppercase tracking-wide text-white hover:bg-[#15803d] transition"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#3b82f6] py-3 text-xs font-black uppercase tracking-wide text-white hover:bg-[#2563eb] transition"
             >
               <RiFlashlightFill className="h-4 w-4" />
               <span>Play WinGo to Level Up Faster</span>
@@ -579,7 +579,7 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
       {/* ==================== TAB 2: DAILY STREAK ==================== */}
       {subTab === 'daily' && (
         <div className="space-y-3.5">
-          <div className="relative overflow-hidden rounded-xl bg-[#1b1d22] p-4">
+          <div className="relative overflow-hidden rounded-2xl bg-[#252c64] border border-[#323b7a] p-4">
             <img
               src="/images/vip-banner.jpg"
               alt=""
@@ -646,10 +646,10 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                     (amt) => `Daily check-in claimed: +${formatRupees(amt)}!`
                   )
                 }
-                className={`mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg py-3 text-xs font-black uppercase transition ${
+                className={`mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl py-3 text-xs font-black uppercase transition ${
                   user && checkedInToday
-                    ? 'bg-[#262930] text-gray-400 cursor-not-allowed'
-                    : 'bg-[#16a34a] text-white hover:bg-[#15803d]'
+                    ? 'bg-[#191f4a] text-slate-400 cursor-not-allowed'
+                    : 'bg-[#3b82f6] text-white hover:bg-[#2563eb]'
                 }`}
               >
                 {user && checkedInToday ? (
@@ -669,11 +669,11 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
           </div>
 
           {/* Bonus Opportunities */}
-          <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-[#262930]">
-              <span className="text-xs font-bold text-gray-300">Active Promotions</span>
+          <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-[#323b7a]">
+              <span className="text-xs font-bold text-slate-200">Active Promotions</span>
             </div>
-            <div className="divide-y divide-[#262930] text-xs">
+            <div className="divide-y divide-[#323b7a] text-xs">
               <div className="flex items-center justify-between px-4 py-3">
                 <div>
                   <p className="font-bold text-white">Exact Number Multiplier</p>
@@ -702,8 +702,8 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
 
       {/* ==================== TAB 3: REWARD HISTORY ==================== */}
       {subTab === 'history' && (
-        <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#262930]">
+        <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#323b7a]">
             <span className="text-xs font-bold text-gray-300">VIP Reward Payouts</span>
             <span className="text-[11px] font-bold text-amber-300 tabular-nums">
               Total: {formatRupees(vip?.totalVipRewardsPaise || 0)}
@@ -716,17 +716,17 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="rounded-lg bg-[#16a34a] px-4 py-2 text-xs font-bold text-white"
+                className="rounded-xl bg-[#3b82f6] px-4 py-2 text-xs font-bold text-white"
               >
                 Sign In
               </button>
             </div>
           ) : (vip?.vipHistory || []).length === 0 ? (
-            <p className="py-8 text-center text-xs text-gray-500">
+            <p className="py-8 text-center text-xs text-slate-400">
               No VIP rewards claimed yet. Claim your daily check-in or level up!
             </p>
           ) : (
-            <div className="divide-y divide-[#262930]">
+            <div className="divide-y divide-[#323b7a]">
               {vip.vipHistory.map((item) => (
                 <div key={item.id} className="flex items-center justify-between px-4 py-2.5">
                   <div>

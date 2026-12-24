@@ -11,6 +11,8 @@ import {
   RiCoinsFill,
   RiArrowLeftLine,
   RiLogoutBoxRLine,
+  RiHistoryLine,
+  RiCloseLine,
 } from '@remixicon/react';
 import NumberBall from '../components/NumberBall';
 import { apiFetch, formatRupees } from '../utils/api';
@@ -30,6 +32,13 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
   const [adjustAmount, setAdjustAmount] = useState(500);
   const [adjustNote, setAdjustNote] = useState('');
   const [userSearch, setUserSearch] = useState('');
+  const [betHistoryUser, setBetHistoryUser] = useState(null);
+  const [betHistoryRoom, setBetHistoryRoom] = useState('all');
+  const [betHistoryStatus, setBetHistoryStatus] = useState('all');
+  const [betHistoryPage, setBetHistoryPage] = useState(1);
+  const [betHistoryData, setBetHistoryData] = useState(null);
+  const [betHistoryLoading, setBetHistoryLoading] = useState(false);
+  const betHistoryRef = React.useRef(null);
   const reqSeqRef = React.useRef(0);
 
   const loadOverview = useCallback(async () => {
@@ -56,6 +65,40 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
       loadOverview();
     }
   }, [lastSettled, loadOverview]);
+
+  const loadUserBetHistory = useCallback(async (userObj, roomFilter, statusFilter, pageNum) => {
+    if (!userObj?.id || !user || user.role !== 'admin') return;
+    setBetHistoryLoading(true);
+    try {
+      const qs = new URLSearchParams({
+        room: roomFilter,
+        status: statusFilter,
+        page: String(pageNum),
+        limit: '20',
+      });
+      const res = await apiFetch(`/api/admin/users/${userObj.id}/bets?${qs.toString()}`);
+      setBetHistoryData(res);
+    } catch (err) {
+      notify(err.message || 'Failed to load user bet history', 'error');
+    } finally {
+      setBetHistoryLoading(false);
+    }
+  }, [user, notify]);
+
+  useEffect(() => {
+    if (betHistoryUser) {
+      loadUserBetHistory(betHistoryUser, betHistoryRoom, betHistoryStatus, betHistoryPage);
+    }
+  }, [betHistoryUser, betHistoryRoom, betHistoryStatus, betHistoryPage, lastSettled, loadUserBetHistory]);
+
+  const handleInspectUserBets = (u) => {
+    playTone('click', soundEnabled);
+    setBetHistoryUser(u);
+    setBetHistoryPage(1);
+    setTimeout(() => {
+      betHistoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 50);
+  };
 
   const handleSetResult = async (num, randomize = false) => {
     setBusy(true);
@@ -642,21 +685,264 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
                                 </p>
                               )}
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => setAdjustUser(u.username)}
-                              className={`rounded-md px-2 py-1 text-[10px] font-bold ${
-                                adjustUser === u.username
-                                  ? 'bg-purple-600 text-white'
-                                  : 'bg-[#121316] text-gray-300 hover:text-white'
-                              }`}
-                            >
-                              Adjust
-                            </button>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleInspectUserBets(u)}
+                                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold ${
+                                  betHistoryUser?.id === u.id
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-[#121316] text-blue-300 hover:text-white'
+                                }`}
+                              >
+                                <RiHistoryLine className="h-3 w-3" /> Bets
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setAdjustUser(u.username)}
+                                className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                                  adjustUser === u.username
+                                    ? 'bg-purple-600 text-white'
+                                    : 'bg-[#121316] text-gray-300 hover:text-white'
+                                }`}
+                              >
+                                Adjust
+                              </button>
+                            </div>
                           </div>
                         </div>
                       ))}
                   </div>
+                </div>
+
+                {/* Player Bet History Inspector */}
+                <div ref={betHistoryRef} className="rounded-xl bg-[#1b1d22] overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[#262930]">
+                    <div className="flex items-center gap-2">
+                      <RiHistoryLine className="h-4 w-4 text-blue-400" />
+                      <span className="text-xs font-bold text-white">Player Bet History</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={betHistoryUser?.id || ''}
+                        onChange={(e) => {
+                          const found = usersList.find((u) => String(u.id) === e.target.value);
+                          if (found) {
+                            handleInspectUserBets(found);
+                          } else {
+                            setBetHistoryUser(null);
+                            setBetHistoryData(null);
+                          }
+                        }}
+                        className="rounded-lg bg-[#121316] px-2.5 py-1.5 text-xs font-semibold text-white outline-none"
+                      >
+                        <option value="">Select a player...</option>
+                        {usersList.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            @{u.username} ({formatRupees(u.balance)})
+                          </option>
+                        ))}
+                      </select>
+                      {betHistoryUser && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBetHistoryUser(null);
+                            setBetHistoryData(null);
+                          }}
+                          className="rounded-md bg-[#262930] p-1 text-gray-300 hover:text-white"
+                          title="Close bet history"
+                        >
+                          <RiCloseLine className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {!betHistoryUser ? (
+                    <p className="py-8 text-center text-xs text-gray-400">
+                      Click <span className="font-bold text-blue-300">Bets</span> on any player above or choose a player from the dropdown to inspect their full bet history.
+                    </p>
+                  ) : (
+                    <div className="p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#121316] px-3.5 py-2.5">
+                        <div>
+                          <p className="text-xs font-extrabold text-white">
+                            @{betHistoryData?.user?.username || betHistoryUser.username}
+                          </p>
+                          <p className="text-[10px] text-gray-400">
+                            {betHistoryData?.user?.contact || betHistoryUser.contact}
+                          </p>
+                        </div>
+                        <div className="text-right tabular-nums">
+                          <p className="text-xs font-black text-emerald-400">
+                            Wallet: {formatRupees(betHistoryData?.user?.balance ?? betHistoryUser.balance)}
+                          </p>
+                          <p className="text-[10px] text-gray-400">
+                            Net P/L:{' '}
+                            <span
+                              className={`font-bold ${
+                                (betHistoryData?.summary?.netProfit || 0) >= 0
+                                  ? 'text-emerald-400'
+                                  : 'text-red-400'
+                              }`}
+                            >
+                              {(betHistoryData?.summary?.netProfit || 0) >= 0 ? '+' : ''}
+                              {formatRupees(betHistoryData?.summary?.netProfit || 0)}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+
+                      {betHistoryData?.summary && (
+                        <div className="grid grid-cols-4 gap-2 text-center">
+                          <div className="rounded-lg bg-[#121316] p-2">
+                            <p className="text-[10px] text-gray-400">Total Bets</p>
+                            <p className="text-xs font-extrabold text-white tabular-nums">
+                              {betHistoryData.summary.totalBets}
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-[#121316] p-2">
+                            <p className="text-[10px] text-gray-400">W / L</p>
+                            <p className="text-xs font-extrabold tabular-nums">
+                              <span className="text-emerald-400">{betHistoryData.summary.wonBets}</span>
+                              <span className="text-gray-500"> / </span>
+                              <span className="text-red-400">{betHistoryData.summary.lostBets}</span>
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-[#121316] p-2">
+                            <p className="text-[10px] text-gray-400">Staked</p>
+                            <p className="text-xs font-extrabold text-white tabular-nums">
+                              {formatRupees(betHistoryData.summary.totalStaked)}
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-[#121316] p-2">
+                            <p className="text-[10px] text-gray-400">Won</p>
+                            <p className="text-xs font-extrabold text-emerald-400 tabular-nums">
+                              {formatRupees(betHistoryData.summary.totalPayout)}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap gap-1">
+                          {['all', '30s', '1m', '3m', '5m'].map((rk) => (
+                            <button
+                              key={rk}
+                              type="button"
+                              onClick={() => {
+                                setBetHistoryRoom(rk);
+                                setBetHistoryPage(1);
+                              }}
+                              className={`rounded-md px-2 py-1 text-[10px] font-bold uppercase ${
+                                betHistoryRoom === rk
+                                  ? 'bg-blue-600 text-white'
+                                  : 'bg-[#121316] text-gray-400 hover:text-white'
+                              }`}
+                            >
+                              {rk}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {['all', 'won', 'lost', 'pending'].map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => {
+                                setBetHistoryStatus(st);
+                                setBetHistoryPage(1);
+                              }}
+                              className={`rounded-md px-2 py-1 text-[10px] font-bold uppercase ${
+                                betHistoryStatus === st
+                                  ? 'bg-purple-600 text-white'
+                                  : 'bg-[#121316] text-gray-400 hover:text-white'
+                              }`}
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {betHistoryLoading ? (
+                        <p className="py-6 text-center text-xs text-gray-400">Loading player bets...</p>
+                      ) : (betHistoryData?.bets || []).length === 0 ? (
+                        <p className="py-6 text-center text-xs text-gray-500">No matching bets found for this player.</p>
+                      ) : (
+                        <div className="divide-y divide-[#262930] rounded-xl bg-[#121316] max-h-80 overflow-y-auto no-scrollbar">
+                          {betHistoryData.bets.map((b) => (
+                            <div key={b.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="rounded bg-[#262930] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                                    {b.bet_value}
+                                  </span>
+                                  <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-blue-300">
+                                    {b.room}
+                                  </span>
+                                  <span className="font-mono text-[10px] text-gray-400 tabular-nums">
+                                    {b.period_id}
+                                  </span>
+                                  {b.winning_number !== null && b.winning_number !== undefined && (
+                                    <span className="text-[10px] text-gray-300">
+                                      • Draw #{b.winning_number} ({b.winning_size})
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 text-[10px] text-gray-400 tabular-nums">
+                                  Stake: {formatRupees(b.total_amount)} (X{b.multiplier}) •{' '}
+                                  {new Date(b.created_at).toLocaleString()}
+                                </p>
+                              </div>
+                              <div className="text-right shrink-0 tabular-nums">
+                                {b.status === 'pending' && (
+                                  <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">
+                                    Pending
+                                  </span>
+                                )}
+                                {b.status === 'won' && (
+                                  <span className="text-xs font-extrabold text-emerald-400">
+                                    +{formatRupees(b.payout_amount)}
+                                  </span>
+                                )}
+                                {b.status === 'lost' && (
+                                  <span className="text-xs font-bold text-red-400">
+                                    -{formatRupees(b.total_amount)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {betHistoryData?.totalPages > 1 && (
+                        <div className="flex items-center justify-between text-xs pt-1">
+                          <button
+                            type="button"
+                            disabled={betHistoryPage <= 1}
+                            onClick={() => setBetHistoryPage((p) => Math.max(1, p - 1))}
+                            className="rounded-md bg-[#121316] px-3 py-1 font-semibold text-gray-200 disabled:opacity-35"
+                          >
+                            Prev
+                          </button>
+                          <span className="text-[11px] font-semibold text-gray-400 tabular-nums">
+                            Page {betHistoryPage} / {betHistoryData.totalPages} ({betHistoryData.total} bets)
+                          </span>
+                          <button
+                            type="button"
+                            disabled={betHistoryPage >= betHistoryData.totalPages}
+                            onClick={() => setBetHistoryPage((p) => p + 1)}
+                            className="rounded-md bg-[#121316] px-3 py-1 font-semibold text-gray-200 disabled:opacity-35"
+                          >
+                            Next
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Direct Admin Wallet Credit / Debit */}

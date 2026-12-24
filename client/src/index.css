@@ -5,7 +5,7 @@
 @layer base {
   html,
   body {
-    background-color: #0c0d10;
+    background-color: #0e112b;
     color: #f3f4f6;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     overscroll-behavior-y: contain;
@@ -20,7 +20,7 @@
   }
 }
 
-/* Crisp, flat-ringed casino number discs (no neon glow) */
+/* Crisp, flat-ringed casino number discs */
 .ball-green {
   background: linear-gradient(160deg, #22c55e 0%, #15803d 100%);
   border: 2px solid #4ade80;
@@ -39,6 +39,15 @@
 .ball-green-violet {
   background: linear-gradient(135deg, #16a34a 50%, #9333ea 50%);
   border: 2px solid #c084fc;
+}
+
+/* Royal Navy & Cobalt Gradients matching reference UI */
+.navy-hero-grad {
+  background: linear-gradient(180deg, #3c59d0 0%, #2b3c8f 100%);
+}
+
+.navy-card-grad {
+  background: linear-gradient(135deg, #3b63d9 0%, #29419c 60%, #24357e 100%);
 }
 
 /* Game UI Animations */

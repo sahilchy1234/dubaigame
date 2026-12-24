@@ -18,7 +18,7 @@ const BettingBoard = React.memo(function BettingBoard({ selectedMultiplier, setS
   };
 
   return (
-    <div className="relative rounded-xl bg-[#1b1d22] p-3.5">
+    <div className="relative rounded-xl bg-[#252c64] border border-[#323b7a] p-3.5">
       {/* 5-second Lockout Overlay */}
       {isLocked && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-black/85 animate-modal-pop">
@@ -75,7 +75,7 @@ const BettingBoard = React.memo(function BettingBoard({ selectedMultiplier, setS
       </div>
 
       {/* 0-9 Number Balls */}
-      <div className="mt-3 grid grid-cols-5 place-items-center gap-y-3 rounded-xl bg-[#121316] p-3">
+      <div className="mt-3 grid grid-cols-5 place-items-center gap-y-3 rounded-xl bg-[#191f4a] p-3">
         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
           <NumberBall
             key={n}
@@ -94,7 +94,7 @@ const BettingBoard = React.memo(function BettingBoard({ selectedMultiplier, setS
         <button
           type="button"
           onClick={handleRandom}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#262930] px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-[#2f333c] active:scale-95 transition"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#191f4a] border border-rose-400/50 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/15 active:scale-95 transition"
         >
           <RiShuffleLine className="h-3 w-3" />
           <span>Random</span>
@@ -110,7 +110,7 @@ const BettingBoard = React.memo(function BettingBoard({ selectedMultiplier, setS
                 setSelectedMultiplier(m);
               }}
               className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold tabular-nums transition ${
-                active ? 'bg-[#16a34a] text-white' : 'bg-[#121316] text-gray-300 hover:bg-[#262930]'
+                active ? 'bg-[#3b82f6] text-white' : 'bg-[#191f4a] text-blue-200 hover:bg-white/10'
               }`}
             >
               X{m}

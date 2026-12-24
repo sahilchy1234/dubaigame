@@ -124,7 +124,7 @@ export default function ResultModal({ result, onClose }) {
       {isWin && <WinSprinkles />}
       <div
         onClick={() => setPaused(true)}
-        className="relative z-[56] w-full max-w-[360px] rounded-xl bg-[#1b1d22] overflow-hidden animate-modal-pop"
+        className="relative z-[56] w-full max-w-[360px] rounded-2xl bg-[#1d2353] border border-[#323b7a] overflow-hidden animate-modal-pop"
       >
         {/* Graphic Header */}
         <div className="relative h-36 overflow-hidden">
@@ -164,7 +164,7 @@ export default function ResultModal({ result, onClose }) {
 
         {/* Winning Outcome Details */}
         <div className="p-4 space-y-3.5">
-          <div className="flex items-center justify-between rounded-xl bg-[#121316] px-3.5 py-3">
+          <div className="flex items-center justify-between rounded-xl bg-[#191f4a] border border-[#323b7a]/60 px-3.5 py-3">
             <div>
               <p className="text-[11px] font-semibold text-gray-400">
                 WinGo {round.room} • {round.period_id}
@@ -194,7 +194,7 @@ export default function ResultModal({ result, onClose }) {
           </div>
 
           {/* Payout / Loss Box */}
-          <div className="rounded-xl bg-[#121316] p-3.5 text-center">
+          <div className="rounded-xl bg-[#191f4a] border border-[#323b7a]/60 p-3.5 text-center">
             <p className="text-xs text-gray-400">
               {isWin ? 'Total Payout Credited' : 'Total Stake'}
             </p>
@@ -213,8 +213,8 @@ export default function ResultModal({ result, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className={`w-full rounded-lg py-2.5 text-xs font-bold text-white ${
-              isWin ? 'bg-[#16a34a] hover:bg-[#15803d]' : 'bg-[#262930] hover:bg-[#32363f]'
+            className={`w-full rounded-xl py-2.5 text-xs font-bold text-white ${
+              isWin ? 'bg-[#3b82f6] hover:bg-[#2563eb]' : 'bg-[#252c64] border border-[#323b7a] hover:bg-[#2d3678]'
             }`}
           >
             {paused ? 'Continue Playing' : `Continue Playing (${secondsLeft}s)`}

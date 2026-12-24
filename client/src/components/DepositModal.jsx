@@ -97,8 +97,8 @@ export default function DepositModal({ onClose, onSuccess }) {
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
     >
-      <div className="max-h-[90vh] w-full max-w-[400px] overflow-y-auto no-scrollbar rounded-xl bg-[#1b1d22] border border-[#262930] animate-modal-pop">
-        <div className="flex items-center justify-between bg-[#16a34a] px-4 py-3">
+      <div className="max-h-[90vh] w-full max-w-[400px] overflow-y-auto no-scrollbar rounded-2xl bg-[#1d2353] border border-[#323b7a] animate-modal-pop">
+        <div className="flex items-center justify-between bg-[#252c64] border-b border-[#323b7a] px-4 py-3">
           <div className="flex items-center gap-2">
             <RiQrCodeFill className="h-4 w-4 text-white" />
             <h3 className="text-sm font-extrabold text-white">UPI Deposit</h3>
@@ -119,7 +119,7 @@ export default function DepositModal({ onClose, onSuccess }) {
                   type="button"
                   onClick={() => setAmount(p)}
                   className={`rounded-lg py-2 text-xs font-bold tabular-nums transition ${
-                    Number(amount) === p ? 'bg-[#16a34a] text-white' : 'bg-[#121316] text-gray-300 hover:bg-[#262930]'
+                    Number(amount) === p ? 'bg-[#3b82f6] text-white' : 'bg-[#191f4a] border border-[#323b7a]/60 text-slate-300 hover:bg-[#252c64]'
                   }`}
                 >
                   ₹{p.toLocaleString('en-IN')}
@@ -132,13 +132,13 @@ export default function DepositModal({ onClose, onSuccess }) {
               max={100000}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="mt-2 w-full rounded-lg bg-[#121316] px-3 py-2.5 text-sm font-bold text-white outline-none tabular-nums"
+              className="mt-2 w-full rounded-xl bg-[#191f4a] border border-[#323b7a] px-3 py-2.5 text-sm font-bold text-white outline-none tabular-nums"
               placeholder="Enter custom amount"
             />
           </div>
 
           {/* Real Scannable UPI QR Code */}
-          <div className="rounded-xl bg-[#121316] p-3.5 space-y-3">
+          <div className="rounded-xl bg-[#191f4a] border border-[#323b7a]/60 p-3.5 space-y-3">
             <div className="flex flex-col items-center">
               <div className="rounded-lg bg-white p-2">
                 {qrDataUrl ? (
@@ -164,7 +164,7 @@ export default function DepositModal({ onClose, onSuccess }) {
                 <button
                   type="button"
                   onClick={handleDownloadQr}
-                  className="inline-flex items-center gap-1 rounded-md bg-[#262930] px-2.5 py-1 text-[11px] font-semibold text-gray-200 hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-md bg-[#252c64] border border-[#323b7a] px-2.5 py-1 text-[11px] font-semibold text-gray-200 hover:text-white"
                 >
                   <RiDownload2Line className="h-3.5 w-3.5" /> Save QR
                 </button>
@@ -177,7 +177,7 @@ export default function DepositModal({ onClose, onSuccess }) {
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#262930] pt-2.5 text-xs">
+            <div className="flex items-center justify-between border-t border-[#323b7a] pt-2.5 text-xs">
               <span className="text-gray-400">UPI ID:</span>
               <button
                 type="button"

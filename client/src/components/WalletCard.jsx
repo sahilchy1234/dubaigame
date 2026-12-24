@@ -35,12 +35,8 @@ const WalletCard = React.memo(function WalletCard({ onOpenDeposit, onOpenWithdra
   };
 
   return (
-    <div className="relative overflow-hidden rounded-xl bg-[#1b1d22] p-4">
-      <img
-        src="/images/hero-arena.jpg"
-        alt=""
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
-      />
+    <div className="navy-card-grad relative overflow-hidden rounded-2xl p-4 border border-blue-400/20 shadow-lg">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10" />
       <div className="relative z-10">
         <div className="flex items-center justify-between">
           <div>
