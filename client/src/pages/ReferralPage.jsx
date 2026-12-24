@@ -79,16 +79,16 @@ export default function ReferralPage({ onOpenAuth }) {
 
   if (!user) {
     return (
-      <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-8 text-center space-y-3">
+      <div className="rounded-xl bg-[#1b1d22] p-8 text-center space-y-3">
         <RiTeamFill className="mx-auto h-10 w-10 text-amber-400" />
         <p className="text-base font-bold text-white">Dubai.Game Partner &amp; Referral Program</p>
-        <p className="text-xs text-slate-300">
+        <p className="text-xs text-gray-400">
           Sign in to get your personal invite link, earn ₹50 per qualified invite, and 1.0% lifetime bet commissions.
         </p>
         <button
           type="button"
           onClick={onOpenAuth}
-          className="rounded-xl bg-[#3b82f6] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#2563eb]"
+          className="rounded-lg bg-[#16a34a] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#15803d]"
         >
           Sign In / Register
         </button>
@@ -99,7 +99,7 @@ export default function ReferralPage({ onOpenAuth }) {
   return (
     <div className="space-y-3.5 pb-4">
       {/* Hero Commission Card */}
-      <div className="relative overflow-hidden rounded-2xl bg-[#252c64] border border-[#323b7a]">
+      <div className="relative overflow-hidden rounded-xl bg-[#1b1d22]">
         <img
           src="/images/vip-banner.jpg"
           alt="Referral Partner"
@@ -149,13 +149,13 @@ export default function ReferralPage({ onOpenAuth }) {
       </div>
 
       {/* Invite Code & Share Box */}
-      <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-4 space-y-3">
+      <div className="rounded-xl bg-[#1b1d22] p-4 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-white">Your Referral Code</span>
           <button
             type="button"
             onClick={() => copyText(refCode, 'code')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#191f4a] border border-[#323b7a] px-3 py-1.5 font-mono text-xs font-black text-amber-300"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#121316] px-3 py-1.5 font-mono text-xs font-black text-amber-300"
           >
             <span>{refCode || '...'}</span>
             {copiedType === 'code' ? (
@@ -166,7 +166,7 @@ export default function ReferralPage({ onOpenAuth }) {
           </button>
         </div>
 
-        <div className="rounded-lg bg-[#191f4a] border border-[#323b7a]/60 px-3 py-2 text-[11px] font-mono text-gray-300 truncate">
+        <div className="rounded-lg bg-[#121316] px-3 py-2 text-[11px] font-mono text-gray-300 truncate">
           {inviteLink}
         </div>
 
@@ -174,7 +174,7 @@ export default function ReferralPage({ onOpenAuth }) {
           <button
             type="button"
             onClick={() => copyText(inviteLink, 'link')}
-            className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1d2353] border border-[#323b7a] py-2.5 text-xs font-bold text-white hover:bg-[#2c3475]"
+            className="flex items-center justify-center gap-1.5 rounded-lg bg-[#262930] py-2.5 text-xs font-bold text-white hover:bg-[#32363f]"
           >
             <RiFileCopyLine className="h-4 w-4 text-emerald-400" />
             <span>{copiedType === 'link' ? 'Copied!' : 'Copy Link'}</span>
@@ -182,7 +182,7 @@ export default function ReferralPage({ onOpenAuth }) {
           <button
             type="button"
             onClick={handleShare}
-            className="flex items-center justify-center gap-1.5 rounded-xl bg-[#3b82f6] py-2.5 text-xs font-bold text-white hover:bg-[#2563eb]"
+            className="flex items-center justify-center gap-1.5 rounded-lg bg-[#16a34a] py-2.5 text-xs font-bold text-white hover:bg-[#15803d]"
           >
             <RiShareForwardFill className="h-4 w-4" />
             <span>Invite Friends</span>
@@ -192,22 +192,22 @@ export default function ReferralPage({ onOpenAuth }) {
 
       {/* Team KPIs */}
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-3">
-          <p className="text-[11px] text-slate-300">Direct Invites (L1)</p>
+        <div className="rounded-xl bg-[#1b1d22] p-3">
+          <p className="text-[11px] text-gray-400">Direct Invites (L1)</p>
           <p className="mt-0.5 text-lg font-black text-white tabular-nums">{refData?.totalInvitedL1 || 0}</p>
         </div>
-        <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-3">
-          <p className="text-[11px] text-slate-300">Tier 2 Network (L2)</p>
+        <div className="rounded-xl bg-[#1b1d22] p-3">
+          <p className="text-[11px] text-gray-400">Tier 2 Network (L2)</p>
           <p className="mt-0.5 text-lg font-black text-purple-300 tabular-nums">{refData?.totalInvitedL2 || 0}</p>
         </div>
-        <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-3">
-          <p className="text-[11px] text-slate-300">Qualified (₹999+)</p>
+        <div className="rounded-xl bg-[#1b1d22] p-3">
+          <p className="text-[11px] text-gray-400">Qualified (₹999+)</p>
           <p className="mt-0.5 text-lg font-black text-emerald-400 tabular-nums">
             {refData?.qualifiedDepositors || 0}
           </p>
         </div>
-        <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-3">
-          <p className="text-[11px] text-slate-300">Team Wagered</p>
+        <div className="rounded-xl bg-[#1b1d22] p-3">
+          <p className="text-[11px] text-gray-400">Team Wagered</p>
           <p className="mt-0.5 text-base font-black text-amber-300 tabular-nums">
             {formatRupees(refData?.teamWageredPaise || 0)}
           </p>
@@ -215,11 +215,11 @@ export default function ReferralPage({ onOpenAuth }) {
       </div>
 
       {/* Commission Structure */}
-      <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-[#323b7a]">
-          <span className="text-xs font-bold text-slate-200">How You Earn</span>
+      <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-[#262930]">
+          <span className="text-xs font-bold text-gray-300">How You Earn</span>
         </div>
-        <div className="divide-y divide-[#323b7a] text-xs">
+        <div className="divide-y divide-[#262930] text-xs">
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
               <RiGiftFill className="h-4 w-4 text-amber-400" />
@@ -254,12 +254,12 @@ export default function ReferralPage({ onOpenAuth }) {
       </div>
 
       {/* Team & Commission History Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#252c64] border border-[#323b7a] p-1">
+      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#1b1d22] p-1">
         <button
           type="button"
           onClick={() => setTab('team')}
-          className={`rounded-xl py-2 text-xs font-bold transition ${
-            tab === 'team' ? 'bg-[#3b82f6] text-white' : 'text-slate-300 hover:text-white'
+          className={`rounded-lg py-2 text-xs font-bold transition ${
+            tab === 'team' ? 'bg-[#16a34a] text-white' : 'text-gray-400 hover:text-white'
           }`}
         >
           My Team ({refData?.invitedUsers?.length || 0})
@@ -267,22 +267,22 @@ export default function ReferralPage({ onOpenAuth }) {
         <button
           type="button"
           onClick={() => setTab('commissions')}
-          className={`rounded-xl py-2 text-xs font-bold transition ${
-            tab === 'commissions' ? 'bg-[#3b82f6] text-white' : 'text-slate-300 hover:text-white'
+          className={`rounded-lg py-2 text-xs font-bold transition ${
+            tab === 'commissions' ? 'bg-[#16a34a] text-white' : 'text-gray-400 hover:text-white'
           }`}
         >
           Commissions ({refData?.recentCommissions?.length || 0})
         </button>
       </div>
 
-      <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] overflow-hidden">
+      <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
         {tab === 'team' ? (
           (refData?.invitedUsers || []).length === 0 ? (
-            <p className="py-8 text-center text-xs text-slate-300">
+            <p className="py-8 text-center text-xs text-gray-500">
               No invites yet. Share your link to start earning!
             </p>
           ) : (
-            <div className="divide-y divide-[#323b7a]">
+            <div className="divide-y divide-[#262930]">
               {refData.invitedUsers.map((u) => (
                 <div key={u.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
                   <div>
@@ -310,15 +310,15 @@ export default function ReferralPage({ onOpenAuth }) {
             </div>
           )
         ) : (refData?.recentCommissions || []).length === 0 ? (
-          <p className="py-8 text-center text-xs text-slate-300">No commissions earned yet.</p>
+          <p className="py-8 text-center text-xs text-gray-500">No commissions earned yet.</p>
         ) : (
-          <div className="divide-y divide-[#323b7a]">
+          <div className="divide-y divide-[#262930]">
             {refData.recentCommissions.map((c) => (
               <div key={c.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
                 <div>
                   <div className="flex items-center gap-1.5">
                     <span className="font-bold text-white">@{c.from_username}</span>
-                    <span className="rounded bg-[#191f4a] px-1.5 py-0.5 text-[9px] font-bold text-purple-300">
+                    <span className="rounded bg-[#262930] px-1.5 py-0.5 text-[9px] font-bold text-purple-300">
                       L{c.level}
                     </span>
                     <span className="text-[10px] text-gray-400">

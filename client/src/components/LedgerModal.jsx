@@ -25,22 +25,22 @@ export default function LedgerModal({ onClose }) {
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
     >
-      <div className="flex max-h-[85vh] w-full max-w-[420px] flex-col rounded-2xl bg-[#1d2353] border border-[#323b7a] overflow-hidden animate-modal-pop">
-        <div className="flex items-center justify-between bg-[#252c64] px-4 py-3 border-b border-[#323b7a]">
+      <div className="flex max-h-[85vh] w-full max-w-[420px] flex-col rounded-xl bg-[#1b1d22] border border-[#262930] overflow-hidden animate-modal-pop">
+        <div className="flex items-center justify-between bg-[#16181d] px-4 py-3 border-b border-[#262930]">
           <h3 className="text-sm font-extrabold text-white">Wallet Ledger &amp; Transactions</h3>
           <button type="button" onClick={onClose} className="rounded-lg bg-black/30 p-1 text-gray-300">
             <RiCloseLine className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto p-3 border-b border-[#323b7a] no-scrollbar">
+        <div className="flex gap-1.5 overflow-x-auto p-3 border-b border-[#262930] no-scrollbar">
           {['all', 'deposit', 'withdraw', 'bet', 'win'].map((f) => (
             <button
               key={f}
               type="button"
               onClick={() => setFilter(f)}
               className={`rounded-lg px-3 py-1 text-[11px] font-bold capitalize ${
-                filter === f ? 'bg-[#3b82f6] text-white' : 'bg-[#191f4a] text-slate-300'
+                filter === f ? 'bg-[#16a34a] text-white' : 'bg-[#121316] text-gray-300'
               }`}
             >
               {f}
@@ -54,7 +54,7 @@ export default function LedgerModal({ onClose }) {
             return (
               <div
                 key={t.id}
-                className="flex items-center justify-between rounded-xl bg-[#191f4a] border border-[#323b7a]/60 px-3 py-2.5"
+                className="flex items-center justify-between rounded-xl bg-[#121316] px-3 py-2.5"
               >
                 <div>
                   <div className="flex items-center gap-2">

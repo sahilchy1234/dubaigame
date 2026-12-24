@@ -29,7 +29,7 @@ const TimerBanner = React.memo(function TimerBanner({ recentRounds, onOpenHowToP
   return (
     <div className="space-y-3">
       {/* 4 Room Selector Tabs */}
-      <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[#252c64] border border-[#323b7a] p-1.5">
+      <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[#1b1d22] p-1.5">
         {ROOM_LIST.map((r) => {
           const Icon = r.icon;
           const isActive = activeRoom === r.key;
@@ -42,7 +42,7 @@ const TimerBanner = React.memo(function TimerBanner({ recentRounds, onOpenHowToP
                 setActiveRoom(r.key);
               }}
               className={`flex flex-col items-center justify-center rounded-lg py-2 transition ${
-                isActive ? 'bg-[#3b82f6] text-white' : 'text-blue-200/70 hover:text-white hover:bg-white/5'
+                isActive ? 'bg-[#16a34a] text-white' : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}
             >
               <Icon className="mb-1 h-4 w-4" />
@@ -54,7 +54,7 @@ const TimerBanner = React.memo(function TimerBanner({ recentRounds, onOpenHowToP
       </div>
 
       {/* Draw Ticket Card */}
-      <div className="relative overflow-hidden rounded-xl bg-[#252c64] border border-[#323b7a] p-3.5">
+      <div className="relative overflow-hidden rounded-xl bg-[#1b1d22] p-3.5">
         <img
           src="/images/room-30s.jpg"
           alt=""
@@ -104,22 +104,22 @@ const TimerBanner = React.memo(function TimerBanner({ recentRounds, onOpenHowToP
             </span>
 
             <div className="my-1.5 flex items-center gap-1 tabular-nums">
-              <span className="flex h-8 w-6 items-center justify-center rounded bg-[#191f4a] text-base font-extrabold text-white">
+              <span className="flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold text-white">
                 {mins[0]}
               </span>
-              <span className="flex h-8 w-6 items-center justify-center rounded bg-[#191f4a] text-base font-extrabold text-white">
+              <span className="flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold text-white">
                 {mins[1]}
               </span>
-              <span className={`px-0.5 text-base font-extrabold ${isUrgent ? 'text-red-400' : 'text-sky-400'}`}>:</span>
+              <span className={`px-0.5 text-base font-extrabold ${isUrgent ? 'text-red-400' : 'text-emerald-400'}`}>:</span>
               <span
                 key={`s0-${secs[0]}`}
-                className={`flex h-8 w-6 items-center justify-center rounded bg-[#191f4a] text-base font-extrabold animate-digit-flip ${isUrgent ? 'text-red-400' : 'text-white'}`}
+                className={`flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold animate-digit-flip ${isUrgent ? 'text-red-400' : 'text-white'}`}
               >
                 {secs[0]}
               </span>
               <span
                 key={`s1-${secs[1]}`}
-                className={`flex h-8 w-6 items-center justify-center rounded bg-[#191f4a] text-base font-extrabold animate-digit-flip ${isUrgent ? 'text-red-400' : 'text-white'}`}
+                className={`flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold animate-digit-flip ${isUrgent ? 'text-red-400' : 'text-white'}`}
               >
                 {secs[1]}
               </span>

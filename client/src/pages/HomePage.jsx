@@ -31,7 +31,7 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
   return (
     <div className="space-y-4">
       {/* Real Artwork Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-[#252c64] border border-[#323b7a]">
+      <div className="relative overflow-hidden rounded-xl bg-[#1b1d22]">
         <img
           src="/images/hero-arena.jpg"
           alt="Dubai.Game Arena"
@@ -55,7 +55,7 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
             <button
               type="button"
               onClick={() => enterRoom('30s')}
-              className="rounded-xl bg-[#3b82f6] py-2 text-xs font-bold text-white hover:bg-[#2563eb] transition"
+              className="rounded-lg bg-[#16a34a] py-2 text-xs font-bold text-white hover:bg-[#15803d] transition"
             >
               Play WinGo 30s
             </button>
@@ -93,7 +93,7 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
                 key={card.key}
                 type="button"
                 onClick={() => enterRoom(card.key)}
-                className="relative overflow-hidden rounded-2xl bg-[#252c64] border border-[#323b7a] h-28 text-left group"
+                className="relative overflow-hidden rounded-xl bg-[#1b1d22] h-28 text-left group"
               >
                 <img
                   src={card.img}
@@ -125,7 +125,7 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
           playTone('click', soundEnabled);
           onNavigate('activity');
         }}
-        className="relative overflow-hidden flex w-full items-center justify-between rounded-2xl bg-[#252c64] border border-[#323b7a] p-3.5 text-left"
+        className="relative overflow-hidden flex w-full items-center justify-between rounded-xl bg-[#1b1d22] p-3.5 text-left"
       >
         <img
           src="/images/vip-banner.jpg"
@@ -151,7 +151,7 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
           playTone('click', soundEnabled);
           onNavigate('referral');
         }}
-        className="flex w-full items-center justify-between rounded-2xl bg-[#252c64] border border-[#323b7a] p-3.5 text-left hover:bg-[#2c3475] transition"
+        className="flex w-full items-center justify-between rounded-xl bg-[#1b1d22] p-3.5 text-left hover:bg-[#22252c] transition"
       >
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
@@ -166,11 +166,11 @@ export default function HomePage({ onNavigate, onOpenDeposit, onOpenAuth }) {
       </button>
 
       {/* Clean Winners List */}
-      <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-[#323b7a]">
-          <span className="text-xs font-bold text-gray-200">Recent Payouts</span>
+      <div className="rounded-xl bg-[#1b1d22] overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-[#262930]">
+          <span className="text-xs font-bold text-gray-300">Recent Payouts</span>
         </div>
-        <div className="divide-y divide-[#323b7a]">
+        <div className="divide-y divide-[#262930]">
           {RECENT_WINNERS.map((w, i) => (
             <div key={i} className="flex items-center justify-between px-4 py-2.5 text-xs">
               <div className="flex items-center gap-2.5">

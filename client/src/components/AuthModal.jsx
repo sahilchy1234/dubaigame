@@ -43,8 +43,8 @@ export default function AuthModal({ onClose }) {
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
     >
-      <div className="w-full max-w-[390px] rounded-2xl bg-[#1d2353] border border-[#323b7a] overflow-hidden animate-modal-pop">
-        <div className="flex items-center justify-between bg-[#252c64] border-b border-[#323b7a] px-4 py-3">
+      <div className="w-full max-w-[390px] rounded-xl bg-[#1b1d22] border border-[#262930] overflow-hidden animate-modal-pop">
+        <div className="flex items-center justify-between bg-[#16a34a] px-4 py-3">
           <h3 className="text-sm font-extrabold text-white">
             {mode === 'login' ? 'Sign In to Dubai.Game' : 'Create Account (₹10 Bonus)'}
           </h3>
@@ -61,7 +61,7 @@ export default function AuthModal({ onClose }) {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder={mode === 'login' ? 'Username or Email/Phone' : 'Username (min 3 chars)'}
-              className="w-full rounded-xl bg-[#191f4a] border border-[#323b7a] px-3 py-2.5 text-xs text-white outline-none"
+              className="w-full rounded-lg bg-[#121316] px-3 py-2.5 text-xs text-white outline-none"
             />
             {mode === 'register' && (
               <input
@@ -70,7 +70,7 @@ export default function AuthModal({ onClose }) {
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
                 placeholder="Email or Phone Number"
-                className="w-full rounded-xl bg-[#191f4a] border border-[#323b7a] px-3 py-2.5 text-xs text-white outline-none"
+                className="w-full rounded-lg bg-[#121316] px-3 py-2.5 text-xs text-white outline-none"
               />
             )}
             <input
@@ -79,7 +79,7 @@ export default function AuthModal({ onClose }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password (min 6 chars)"
-              className="w-full rounded-xl bg-[#191f4a] border border-[#323b7a] px-3 py-2.5 text-xs text-white outline-none"
+              className="w-full rounded-lg bg-[#121316] px-3 py-2.5 text-xs text-white outline-none"
             />
             {mode === 'register' && (
               <input
@@ -87,13 +87,13 @@ export default function AuthModal({ onClose }) {
                 value={referralCode}
                 onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
                 placeholder="Invite / Referral Code (Optional)"
-                className="w-full rounded-xl bg-[#191f4a] border border-[#323b7a] px-3 py-2.5 text-xs font-mono text-amber-300 outline-none"
+                className="w-full rounded-lg bg-[#121316] px-3 py-2.5 text-xs font-mono text-amber-300 outline-none"
               />
             )}
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-[#3b82f6] py-2.5 text-sm font-bold text-white hover:bg-[#2563eb] disabled:opacity-60"
+              className="w-full rounded-lg bg-[#16a34a] py-2.5 text-sm font-bold text-white hover:bg-[#15803d] disabled:opacity-60"
             >
               {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Register & Claim ₹10'}
             </button>

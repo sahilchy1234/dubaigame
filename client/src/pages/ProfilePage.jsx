@@ -68,18 +68,18 @@ export default function ProfilePage({
 
   if (!user) {
     return (
-      <div className="rounded-2xl bg-[#252c64] border border-[#323b7a] p-8 text-center space-y-3">
+      <div className="rounded-xl bg-[#1b1d22] border border-[#262930] p-8 text-center space-y-3">
         <img
           src="/images/avatar.jpg"
           alt="Player"
-          className="mx-auto h-16 w-16 rounded-full object-cover ring-2 ring-blue-400/50"
+          className="mx-auto h-16 w-16 rounded-full object-cover ring-2 ring-emerald-500/40"
         />
         <p className="text-base font-bold text-white">Welcome to Dubai.Game</p>
-        <p className="text-xs text-blue-200/80">Sign in to view your account, VIP level, and wallet.</p>
+        <p className="text-xs text-gray-400">Sign in to view your account, VIP level, and wallet.</p>
         <button
           type="button"
           onClick={onOpenAuth}
-          className="rounded-xl bg-[#3b82f6] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#2563eb]"
+          className="rounded-lg bg-[#16a34a] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#15803d]"
         >
           Sign In / Register
         </button>
@@ -138,7 +138,7 @@ export default function ProfilePage({
               {copiedUid ? <RiCheckLine className="h-3 w-3" /> : <RiFileCopyLine className="h-3 w-3" />}
             </button>
 
-            <p className="mt-1.5 text-[11px] text-blue-100/80">
+            <p className="mt-1.5 text-[11px] text-gray-300">
               {user.contact}
             </p>
           </div>
@@ -147,8 +147,8 @@ export default function ProfilePage({
 
       {/* Floating Total Balance + 4-Column Quick Action Card */}
       <div className="px-3 -mt-12 space-y-3">
-        <div className="rounded-2xl bg-[#252c64] border border-[#354085] p-4 shadow-lg">
-          <p className="text-xs font-medium text-blue-200/80">Total balance</p>
+        <div className="rounded-2xl bg-[#1b1d22] border border-[#262930] p-4 shadow-lg">
+          <p className="text-xs font-medium text-gray-400">Total balance</p>
           <div className="mt-1 flex items-center gap-2">
             <span className="text-2xl font-black text-white tabular-nums">
               {formatRupees(wallet?.balance || 0)}
@@ -156,7 +156,7 @@ export default function ProfilePage({
             <button
               type="button"
               onClick={handleRefresh}
-              className="rounded-full p-1 text-blue-200/70 hover:bg-white/10 hover:text-white transition"
+              className="rounded-full p-1 text-gray-400 hover:bg-white/10 hover:text-white transition"
               title="Refresh balance"
             >
               <RiRefreshLine className={`h-4 w-4 ${spinning ? 'animate-spin text-emerald-400' : ''}`} />
@@ -172,7 +172,7 @@ export default function ProfilePage({
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/20 text-rose-400">
                 <RiWallet3Fill className="h-5 w-5" />
               </div>
-              <span className="text-[11px] font-semibold text-blue-100">Wallet</span>
+              <span className="text-[11px] font-semibold text-gray-200">Wallet</span>
             </button>
 
             <button
@@ -183,7 +183,7 @@ export default function ProfilePage({
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
                 <RiArrowDownCircleFill className="h-5 w-5" />
               </div>
-              <span className="text-[11px] font-semibold text-blue-100">Deposit</span>
+              <span className="text-[11px] font-semibold text-gray-200">Deposit</span>
             </button>
 
             <button
@@ -194,7 +194,7 @@ export default function ProfilePage({
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/20 text-sky-400">
                 <RiArrowUpCircleFill className="h-5 w-5" />
               </div>
-              <span className="text-[11px] font-semibold text-blue-100">Withdraw</span>
+              <span className="text-[11px] font-semibold text-gray-200">Withdraw</span>
             </button>
 
             <button
@@ -208,72 +208,72 @@ export default function ProfilePage({
               {vipReadyCount > 0 && (
                 <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-amber-400" />
               )}
-              <span className="text-[11px] font-semibold text-blue-100">VIP</span>
+              <span className="text-[11px] font-semibold text-gray-200">VIP</span>
             </button>
           </div>
         </div>
 
-        {/* 2x2 History Grid (Matching Screenshot 1) */}
+        {/* 2x2 History Grid */}
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={onOpenGame}
-            className="flex items-center gap-3 rounded-xl bg-[#252c64] border border-[#323b7a] p-3.5 text-left hover:bg-[#2b3373] transition"
+            className="flex items-center gap-3 rounded-xl bg-[#1b1d22] border border-[#262930] p-3.5 text-left hover:bg-[#24272f] transition"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/20 text-sky-400">
               <RiHistoryLine className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">Game History</p>
-              <p className="text-[10px] text-blue-200/70 truncate">My game history</p>
+              <p className="text-[10px] text-gray-400 truncate">My game history</p>
             </div>
           </button>
 
           <button
             type="button"
             onClick={onOpenLedger}
-            className="flex items-center gap-3 rounded-xl bg-[#252c64] border border-[#323b7a] p-3.5 text-left hover:bg-[#2b3373] transition"
+            className="flex items-center gap-3 rounded-xl bg-[#1b1d22] border border-[#262930] p-3.5 text-left hover:bg-[#24272f] transition"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
               <RiFileList3Fill className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">Transaction</p>
-              <p className="text-[10px] text-blue-200/70 truncate">My transaction history</p>
+              <p className="text-[10px] text-gray-400 truncate">My transaction history</p>
             </div>
           </button>
 
           <button
             type="button"
             onClick={onOpenDeposit}
-            className="flex items-center gap-3 rounded-xl bg-[#252c64] border border-[#323b7a] p-3.5 text-left hover:bg-[#2b3373] transition"
+            className="flex items-center gap-3 rounded-xl bg-[#1b1d22] border border-[#262930] p-3.5 text-left hover:bg-[#24272f] transition"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400">
               <RiArrowDownCircleFill className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">Deposit</p>
-              <p className="text-[10px] text-blue-200/70 truncate">UPI QR quick deposit</p>
+              <p className="text-[10px] text-gray-400 truncate">UPI QR quick deposit</p>
             </div>
           </button>
 
           <button
             type="button"
             onClick={onOpenWallet}
-            className="flex items-center gap-3 rounded-xl bg-[#252c64] border border-[#323b7a] p-3.5 text-left hover:bg-[#2b3373] transition"
+            className="flex items-center gap-3 rounded-xl bg-[#1b1d22] border border-[#262930] p-3.5 text-left hover:bg-[#24272f] transition"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
               <RiArrowUpCircleFill className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">Withdraw</p>
-              <p className="text-[10px] text-blue-200/70 truncate">My withdraw history</p>
+              <p className="text-[10px] text-gray-400 truncate">My withdraw history</p>
             </div>
           </button>
         </div>
 
-        {/* Clean Menu List (Matching Screenshot 1) */}
-        <div className="rounded-xl bg-[#252c64] border border-[#323b7a] divide-y divide-[#323b7a]">
+        {/* Clean Menu List */}
+        <div className="rounded-xl bg-[#1b1d22] border border-[#262930] divide-y divide-[#262930]">
           {user.role === 'admin' && onOpenAdmin && (
             <button
               type="button"
@@ -295,11 +295,11 @@ export default function ProfilePage({
               className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-semibold text-white hover:bg-white/[0.03]"
             >
               <span className="flex items-center gap-3">
-                <RiTeamFill className="h-4 w-4 text-sky-400" />
+                <RiTeamFill className="h-4 w-4 text-emerald-400" />
                 Promotion &amp; Referrals
               </span>
               <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-400">
-                ₹50 + 1% <RiArrowRightSLine className="h-4 w-4 text-blue-200/70" />
+                ₹50 + 1% <RiArrowRightSLine className="h-4 w-4 text-gray-500" />
               </span>
             </button>
           )}
@@ -319,7 +319,7 @@ export default function ProfilePage({
                   {vipReadyCount}
                 </span>
               )}
-              <RiArrowRightSLine className="h-4 w-4 text-blue-200/70" />
+              <RiArrowRightSLine className="h-4 w-4 text-gray-500" />
             </span>
           </button>
 
@@ -329,32 +329,32 @@ export default function ProfilePage({
             className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-semibold text-white hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
-              <RiBarChartBoxFill className="h-4 w-4 text-blue-400" />
+              <RiBarChartBoxFill className="h-4 w-4 text-emerald-400" />
               Game statistics
             </span>
             <RiArrowRightSLine
-              className={`h-4 w-4 text-blue-200/70 transition-transform ${showStats ? 'rotate-90' : ''}`}
+              className={`h-4 w-4 text-gray-500 transition-transform ${showStats ? 'rotate-90' : ''}`}
             />
           </button>
 
           {showStats && (
-            <div className="grid grid-cols-2 gap-2 bg-[#1c2252] p-3">
-              <div className="rounded-lg bg-[#252c64] p-2.5">
-                <p className="text-[10px] text-blue-200/70">Total Bets</p>
+            <div className="grid grid-cols-2 gap-2 bg-[#16181d] p-3">
+              <div className="rounded-lg bg-[#121316] p-2.5">
+                <p className="text-[10px] text-gray-400">Total Bets</p>
                 <p className="mt-0.5 text-sm font-extrabold text-white tabular-nums">{totalBets}</p>
               </div>
-              <div className="rounded-lg bg-[#252c64] p-2.5">
-                <p className="text-[10px] text-blue-200/70">Win Rate</p>
+              <div className="rounded-lg bg-[#121316] p-2.5">
+                <p className="text-[10px] text-gray-400">Win Rate</p>
                 <p className="mt-0.5 text-sm font-extrabold text-emerald-400 tabular-nums">{winRate}%</p>
               </div>
-              <div className="rounded-lg bg-[#252c64] p-2.5">
-                <p className="text-[10px] text-blue-200/70">Total Wagered</p>
+              <div className="rounded-lg bg-[#121316] p-2.5">
+                <p className="text-[10px] text-gray-400">Total Wagered</p>
                 <p className="mt-0.5 text-xs font-extrabold text-white tabular-nums">
                   {formatRupees(stats?.total_wagered || 0)}
                 </p>
               </div>
-              <div className="rounded-lg bg-[#252c64] p-2.5">
-                <p className="text-[10px] text-blue-200/70">Biggest Win</p>
+              <div className="rounded-lg bg-[#121316] p-2.5">
+                <p className="text-[10px] text-gray-400">Biggest Win</p>
                 <p className="mt-0.5 text-xs font-extrabold text-amber-300 tabular-nums">
                   {formatRupees(stats?.biggest_win || 0)}
                 </p>
@@ -371,11 +371,11 @@ export default function ProfilePage({
               {soundEnabled ? (
                 <RiVolumeUpFill className="h-4 w-4 text-emerald-400" />
               ) : (
-                <RiVolumeMuteFill className="h-4 w-4 text-blue-200/60" />
+                <RiVolumeMuteFill className="h-4 w-4 text-gray-500" />
               )}
               Sound &amp; Alerts
             </span>
-            <span className={`text-xs font-bold ${soundEnabled ? 'text-emerald-400' : 'text-blue-200/60'}`}>
+            <span className={`text-xs font-bold ${soundEnabled ? 'text-emerald-400' : 'text-gray-500'}`}>
               {soundEnabled ? 'On' : 'Off'}
             </span>
           </button>
@@ -386,10 +386,10 @@ export default function ProfilePage({
             className="flex w-full items-center justify-between px-4 py-3.5 text-xs font-semibold text-white hover:bg-white/[0.03]"
           >
             <span className="flex items-center gap-3">
-              <RiBookOpenFill className="h-4 w-4 text-blue-300" />
+              <RiBookOpenFill className="h-4 w-4 text-gray-300" />
               Notification &amp; Rules
             </span>
-            <RiArrowRightSLine className="h-4 w-4 text-blue-200/70" />
+            <RiArrowRightSLine className="h-4 w-4 text-gray-500" />
           </button>
 
           <button

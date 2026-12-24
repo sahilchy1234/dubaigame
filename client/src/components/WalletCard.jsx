@@ -35,8 +35,8 @@ const WalletCard = React.memo(function WalletCard({ onOpenDeposit, onOpenWithdra
   };
 
   return (
-    <div className="navy-card-grad relative overflow-hidden rounded-2xl p-4 border border-blue-400/20 shadow-lg">
-      <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10" />
+    <div className="navy-card-grad relative overflow-hidden rounded-xl p-4 border border-[#262930] shadow-lg">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/5" />
       <div className="relative z-10">
         <div className="flex items-center justify-between">
           <div>

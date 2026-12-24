@@ -78,7 +78,7 @@ const HistoryTabs = React.memo(function HistoryTabs({
   return (
     <div className="space-y-2.5">
       {/* Tab Buttons */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#252c64] border border-[#323b7a] p-1">
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#1b1d22] p-1">
         {tabs.map((t) => {
           const active = tab === t.key;
           return (
@@ -90,7 +90,7 @@ const HistoryTabs = React.memo(function HistoryTabs({
                 setTab(t.key);
               }}
               className={`rounded-lg py-2 text-xs font-bold transition ${
-                active ? 'bg-[#3b82f6] text-white' : 'text-blue-200/75 hover:text-white'
+                active ? 'bg-[#16a34a] text-white' : 'text-gray-400 hover:text-white'
               }`}
             >
               {t.label}
@@ -100,12 +100,12 @@ const HistoryTabs = React.memo(function HistoryTabs({
       </div>
 
       {/* Tab Content */}
-      <div className="overflow-hidden rounded-xl bg-[#252c64] border border-[#323b7a]">
+      <div className="overflow-hidden rounded-xl bg-[#1b1d22]">
         {tab === 'game' && (
           <div>
             {/* Live Distribution & Streak Bar */}
             {summary && (
-              <div className="flex items-center justify-between gap-2 bg-[#191f4a] px-3 py-2 border-b border-[#323b7a] text-[10px]">
+              <div className="flex items-center justify-between gap-2 bg-[#121316] px-3 py-2 border-b border-[#262930] text-[10px]">
                 <div className="flex items-center gap-2">
                   <span className="text-orange-400 font-bold">Big {bigPct}%</span>
                   <span className="text-blue-400 font-bold">Small {100 - bigPct}%</span>
@@ -120,13 +120,13 @@ const HistoryTabs = React.memo(function HistoryTabs({
               </div>
             )}
 
-            <div className="grid grid-cols-4 bg-[#1d2353] px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-blue-200 border-b border-[#323b7a]">
+            <div className="grid grid-cols-4 bg-[#121316] px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-gray-400">
               <span>Period</span>
               <span>Number</span>
               <span>Size</span>
               <span>Color</span>
             </div>
-            <div className="divide-y divide-[#323b7a]">
+            <div className="divide-y divide-[#262930]">
               {historyRounds.map((r) => (
                 <div key={r.period_id} className="grid grid-cols-4 items-center px-3 py-2 text-center text-xs">
                   <span className="font-mono text-[11px] text-gray-300 truncate tabular-nums">{r.period_id}</span>
@@ -149,7 +149,7 @@ const HistoryTabs = React.memo(function HistoryTabs({
               ))}
               {historyRounds.length === 0 &&
                 (loading ? (
-                  <div className="divide-y divide-[#323b7a]/50">
+                  <div className="divide-y divide-[#262930]">
                     {[1, 2, 3, 4, 5].map((i) => (
                       <div key={i} className="grid grid-cols-4 items-center px-3 py-2.5 animate-pulse">
                         <div className="mx-auto h-3 w-20 rounded bg-white/10" />
@@ -166,23 +166,23 @@ const HistoryTabs = React.memo(function HistoryTabs({
 
             {/* Pagination Footer */}
             {historyTotalPages > 1 && (
-              <div className="flex items-center justify-between bg-[#1d2353] px-3 py-2 border-t border-[#323b7a] text-xs">
+              <div className="flex items-center justify-between bg-[#121316] px-3 py-2 border-t border-[#262930] text-xs">
                 <button
                   type="button"
                   disabled={historyPage <= 1}
                   onClick={() => onHistoryPageChange(historyPage - 1)}
-                  className="inline-flex items-center gap-1 rounded-md bg-[#252c64] border border-[#323b7a] px-2.5 py-1 font-semibold text-gray-200 disabled:opacity-35"
+                  className="inline-flex items-center gap-1 rounded-md bg-[#1b1d22] px-2.5 py-1 font-semibold text-gray-200 disabled:opacity-35"
                 >
                   <RiArrowLeftSLine className="h-4 w-4" /> Prev
                 </button>
-                <span className="text-[11px] font-semibold text-slate-300 tabular-nums">
+                <span className="text-[11px] font-semibold text-gray-400 tabular-nums">
                   Page {historyPage} / {historyTotalPages}
                 </span>
                 <button
                   type="button"
                   disabled={historyPage >= historyTotalPages}
                   onClick={() => onHistoryPageChange(historyPage + 1)}
-                  className="inline-flex items-center gap-1 rounded-md bg-[#252c64] border border-[#323b7a] px-2.5 py-1 font-semibold text-gray-200 disabled:opacity-35"
+                  className="inline-flex items-center gap-1 rounded-md bg-[#1b1d22] px-2.5 py-1 font-semibold text-gray-200 disabled:opacity-35"
                 >
                   Next <RiArrowRightSLine className="h-4 w-4" />
                 </button>
@@ -200,7 +200,7 @@ const HistoryTabs = React.memo(function HistoryTabs({
                   <span>Bead Road (Last {chartData.beadRoad.length} Draws)</span>
                   <span className="text-[10px] text-gray-500">B = Big • S = Small</span>
                 </div>
-                <div className="grid grid-cols-12 gap-1 rounded-lg bg-[#191f4a] border border-[#323b7a]/60 p-2">
+                <div className="grid grid-cols-12 gap-1 rounded-lg bg-[#121316] p-2">
                   {chartData.beadRoad.map((r) => (
                     <div
                       key={r.period_id}
@@ -221,7 +221,7 @@ const HistoryTabs = React.memo(function HistoryTabs({
               <div className="flex items-center justify-between text-[11px] font-semibold text-gray-400 mb-2">
                 <span>Digit Stats (Last {chartData?.sampleSize || 0})</span>
               </div>
-              <div className="rounded-lg bg-[#191f4a] border border-[#323b7a]/60 p-2 space-y-1.5">
+              <div className="rounded-lg bg-[#121316] p-2 space-y-1.5">
                 <div className="grid grid-cols-[52px_1fr] items-center gap-1">
                   <span className="text-[10px] font-bold text-gray-500">Digit</span>
                   <div className="grid grid-cols-10 place-items-center">
@@ -264,8 +264,8 @@ const HistoryTabs = React.memo(function HistoryTabs({
                 Recent Trend (Connected)
               </p>
 
-              <div className="rounded-lg bg-[#191f4a] border border-[#323b7a]/60 overflow-hidden">
-                <div className="grid grid-cols-[64px_1fr_28px] items-center bg-[#1d2353] px-2 py-1.5 text-[10px] font-bold uppercase text-slate-300">
+              <div className="rounded-lg bg-[#121316] overflow-hidden">
+                <div className="grid grid-cols-[64px_1fr_28px] items-center bg-[#262930]/60 px-2 py-1.5 text-[10px] font-bold uppercase text-gray-400">
                   <span>Period</span>
                   <div className="grid grid-cols-10 text-center">
                     {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
@@ -293,7 +293,7 @@ const HistoryTabs = React.memo(function HistoryTabs({
                       </svg>
                     )}
 
-                    <div className="relative z-10 divide-y divide-[#323b7a]/50">
+                    <div className="relative z-10 divide-y divide-[#262930]/60">
                       {trendRows.map((r) => (
                         <div
                           key={r.period_id}
@@ -332,23 +332,23 @@ const HistoryTabs = React.memo(function HistoryTabs({
 
                 {/* Chart History Pagination */}
                 {chartTotalPages > 1 && (
-                  <div className="flex items-center justify-between bg-[#1d2353] px-3 py-2 border-t border-[#323b7a] text-xs">
+                  <div className="flex items-center justify-between bg-[#1b1d22] px-3 py-2 border-t border-[#262930] text-xs">
                     <button
                       type="button"
                       disabled={chartPage <= 1}
                       onClick={() => onChartPageChange(chartPage - 1)}
-                      className="inline-flex items-center gap-1 rounded-md bg-[#252c64] border border-[#323b7a] px-2.5 py-1 font-semibold text-gray-200 disabled:opacity-35"
+                      className="inline-flex items-center gap-1 rounded-md bg-[#121316] px-2.5 py-1 font-semibold text-gray-200 disabled:opacity-35"
                     >
                       <RiArrowLeftSLine className="h-4 w-4" /> Newer
                     </button>
-                    <span className="text-[11px] font-semibold text-slate-300 tabular-nums">
+                    <span className="text-[11px] font-semibold text-gray-400 tabular-nums">
                       Page {chartPage} / {chartTotalPages}
                     </span>
                     <button
                       type="button"
                       disabled={chartPage >= chartTotalPages}
                       onClick={() => onChartPageChange(chartPage + 1)}
-                      className="inline-flex items-center gap-1 rounded-md bg-[#252c64] border border-[#323b7a] px-2.5 py-1 font-semibold text-gray-200 disabled:opacity-35"
+                      className="inline-flex items-center gap-1 rounded-md bg-[#121316] px-2.5 py-1 font-semibold text-gray-200 disabled:opacity-35"
                     >
                       Older <RiArrowRightSLine className="h-4 w-4" />
                     </button>
@@ -371,7 +371,7 @@ const HistoryTabs = React.memo(function HistoryTabs({
                       type="button"
                       onClick={() => onMyFilterChange(st)}
                       className={`rounded-md px-2 py-1 text-[10px] font-bold uppercase ${
-                        myFilter === st ? 'bg-[#3b82f6] text-white' : 'bg-[#191f4a] text-slate-300 hover:text-white'
+                        myFilter === st ? 'bg-[#16a34a] text-white' : 'bg-[#121316] text-gray-400 hover:text-white'
                       }`}
                     >
                       {st}
@@ -382,7 +382,7 @@ const HistoryTabs = React.memo(function HistoryTabs({
                   type="button"
                   onClick={onMyAllRoomsToggle}
                   className={`rounded-md px-2 py-1 text-[10px] font-bold ${
-                    myAllRooms ? 'bg-amber-500/20 text-amber-300' : 'bg-[#191f4a] text-slate-300'
+                    myAllRooms ? 'bg-amber-500/20 text-amber-300' : 'bg-[#121316] text-gray-400'
                   }`}
                 >
                   {myAllRooms ? 'All Rooms' : 'This Room'}
@@ -399,11 +399,11 @@ const HistoryTabs = React.memo(function HistoryTabs({
                 {myBets.map((b) => (
                   <div
                     key={b.id}
-                    className="flex items-center justify-between rounded-lg bg-[#191f4a] border border-[#323b7a]/60 px-3 py-2.5"
+                    className="flex items-center justify-between rounded-lg bg-[#121316] px-3 py-2.5"
                   >
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-[#252c64] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                        <span className="rounded bg-[#262930] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                           {b.bet_value}
                         </span>
                         <span className="rounded bg-white/5 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-400">
