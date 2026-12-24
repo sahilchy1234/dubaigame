@@ -1,6 +1,6 @@
 import express from 'express';
 import crypto from 'crypto';
-import db, { getWallet, runAtomic } from '../db.js';
+import db, { getWallet, grantReferralDepositBonusIfEligible, runAtomic } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -360,52 +360,35 @@ router.get('/transactions', (req, res) => {
 });
 
 router.post('/deposit', (req, res) => {
-  const { amountInRupees, method = 'upi', referenceId, instantSandbox = false } = req.body || {};
+  const { amountInRupees, referenceId } = req.body || {};
   const rupees = Number(amountInRupees);
   if (!Number.isFinite(rupees) || rupees < 999 || rupees > 100000) {
     return res.status(400).json({ error: 'Deposit amount must be between ₹999 and ₹1,00,000' });
   }
 
-  const amountPaise = Math.round(rupees * 100);
-  const allowedMethods = ['upi', 'bank', 'sandbox'];
-  const cleanMethod = allowedMethods.includes(method) ? method : 'upi';
-  const ref =
-    referenceId && String(referenceId).trim().length >= 4
-      ? String(referenceId).trim()
-      : `UTR${crypto.randomInt(100000000, 999999999)}`;
-
-  if (!instantSandbox && cleanMethod !== 'sandbox' && (!referenceId || String(referenceId).trim().length < 6)) {
-    return res.status(400).json({ error: 'Please enter a valid 6+ character UTR / Transaction Reference' });
+  if (!referenceId || String(referenceId).trim().length < 6) {
+    return res.status(400).json({ error: 'Please enter a valid 6+ character UPI UTR / Reference' });
   }
 
-  const isInstant = Boolean(instantSandbox) || cleanMethod === 'sandbox';
-  const status = isInstant ? 'completed' : 'pending';
+  const amountPaise = Math.round(rupees * 100);
+  const ref = String(referenceId).trim();
   const now = Date.now();
 
   const result = runAtomic(() => {
     const info = db
       .prepare(
         `INSERT INTO transactions (user_id, type, amount, status, method, reference_id, note, created_at, updated_at)
-         VALUES (?, 'deposit', ?, ?, ?, ?, ?, ?, ?)`
+         VALUES (?, 'deposit', ?, 'completed', 'upi', ?, 'Confirmed UPI deposit', ?, ?)`
       )
-      .run(
-        req.user.id,
-        amountPaise,
-        status,
-        cleanMethod,
-        ref,
-        isInstant ? 'Instant sandbox deposit' : `Deposit via ${cleanMethod.toUpperCase()} (pending verification)`,
-        now,
-        now
-      );
+      .run(req.user.id, amountPaise, ref, now, now);
 
-    if (isInstant) {
-      db.prepare('UPDATE wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?').run(
-        amountPaise,
-        now,
-        req.user.id
-      );
-    }
+    db.prepare('UPDATE wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?').run(
+      amountPaise,
+      now,
+      req.user.id
+    );
+
+    grantReferralDepositBonusIfEligible(req.user.id, now);
 
     return {
       transaction: db.prepare('SELECT * FROM transactions WHERE id = ?').get(info.lastInsertRowid),
