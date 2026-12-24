@@ -21,12 +21,15 @@ const BettingBoard = React.memo(function BettingBoard({ selectedMultiplier, setS
     <div className="relative rounded-xl bg-[#1b1d22] p-3.5">
       {/* 5-second Lockout Overlay */}
       {isLocked && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-black/85">
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-black/85 animate-modal-pop">
           <div className="flex items-center gap-2.5 tabular-nums">
-            <span className="flex h-16 w-14 items-center justify-center rounded-lg bg-[#16a34a] text-4xl font-black text-white">
+            <span className="flex h-16 w-14 items-center justify-center rounded-lg bg-[#16a34a] text-4xl font-black text-white animate-lock-pulse">
               0
             </span>
-            <span className="flex h-16 w-14 items-center justify-center rounded-lg bg-[#16a34a] text-4xl font-black text-white">
+            <span
+              key={current.remaining}
+              className="flex h-16 w-14 items-center justify-center rounded-lg bg-[#16a34a] text-4xl font-black text-white animate-ball-pop"
+            >
               {current.remaining}
             </span>
           </div>

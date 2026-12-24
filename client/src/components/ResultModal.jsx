@@ -119,7 +119,7 @@ export default function ResultModal({ result, onClose }) {
 
             <div
               className={`mb-1.5 flex h-11 w-11 items-center justify-center rounded-full ${
-                isWin ? 'bg-amber-400 text-gray-900' : 'bg-red-500/30 text-red-200'
+                isWin ? 'bg-amber-400 text-gray-900 animate-trophy-bounce' : 'bg-red-500/30 text-red-200'
               }`}
             >
               {isWin ? <Trophy className="h-6 w-6" /> : <XCircle className="h-6 w-6" />}
@@ -161,7 +161,7 @@ export default function ResultModal({ result, onClose }) {
                 </span>
               </div>
             </div>
-            <NumberBall num={round.winning_number} size="lg" />
+            <NumberBall num={round.winning_number} size="lg" className="animate-ball-pop" />
           </div>
 
           {/* Payout / Loss Box */}

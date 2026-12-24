@@ -80,7 +80,7 @@ export default function BetModal({ selection, initialMultiplier, onClose, onBetP
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75">
-      <div className="w-full max-w-[430px] overflow-hidden rounded-t-2xl bg-[#1b1d22] border-t border-[#262930] animate-modal-pop">
+      <div className="w-full max-w-[430px] overflow-hidden rounded-t-2xl bg-[#1b1d22] border-t border-[#262930] animate-sheet-up">
         {/* Header */}
         <div className={`${headerColor} px-4 py-3 text-center relative`}>
           <p className="text-xs font-semibold text-white/90">WinGo {activeRoom} • {currentPeriod}</p>

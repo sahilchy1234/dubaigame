@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   RiWallet3Fill,
   RiRefreshLine,
@@ -13,6 +13,18 @@ import { playTone } from '../utils/sound';
 const WalletCard = React.memo(function WalletCard({ onOpenDeposit, onOpenWithdraw, onOpenLedger }) {
   const { user, wallet, refreshWallet, soundEnabled, notify } = useApp();
   const [spinning, setSpinning] = useState(false);
+  const [bumped, setBumped] = useState(false);
+  const prevBalRef = useRef(wallet?.balance);
+
+  useEffect(() => {
+    if (prevBalRef.current !== undefined && prevBalRef.current !== wallet?.balance) {
+      setBumped(true);
+      const t = setTimeout(() => setBumped(false), 450);
+      prevBalRef.current = wallet?.balance;
+      return () => clearTimeout(t);
+    }
+    prevBalRef.current = wallet?.balance;
+  }, [wallet?.balance]);
 
   const handleRefresh = async () => {
     playTone('click', soundEnabled);
@@ -41,7 +53,11 @@ const WalletCard = React.memo(function WalletCard({ onOpenDeposit, onOpenWithdra
               <span>Wallet Balance</span>
             </button>
             <div className="mt-1 flex items-center gap-2">
-              <span className="text-2xl font-black tracking-tight text-white tabular-nums">
+              <span
+                className={`text-2xl font-black tracking-tight text-white tabular-nums inline-block ${
+                  bumped ? 'animate-balance-bump' : ''
+                }`}
+              >
                 {formatRupees(wallet?.balance || 0)}
               </span>
               <button

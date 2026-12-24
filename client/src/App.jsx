@@ -220,7 +220,7 @@ function GameShell() {
           {toasts.map((t) => (
             <div
               key={t.id}
-              className={`rounded-md px-3.5 py-2 text-center text-xs font-bold border ${
+              className={`rounded-md px-3.5 py-2 text-center text-xs font-bold border animate-row-enter ${
                 t.type === 'error'
                   ? 'bg-[#dc2626] border-red-400 text-white'
                   : t.type === 'success'
@@ -368,7 +368,7 @@ function GameShell() {
                   );
                   if (liveBets.length === 0) return null;
                   return (
-                    <div className="rounded-xl bg-[#1b1d22] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div className="rounded-xl bg-[#1b1d22] px-3.5 py-2.5 flex items-center justify-between gap-2 animate-row-enter">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-[10px] font-bold uppercase text-emerald-400">Live Bets:</span>
                         {liveBets.map((b) => (
@@ -458,7 +458,7 @@ function GameShell() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`rounded-md px-3.5 py-2 text-center text-xs font-bold border ${
+            className={`rounded-md px-3.5 py-2 text-center text-xs font-bold border animate-row-enter ${
               t.type === 'error'
                 ? 'bg-[#dc2626] border-red-400 text-white'
                 : t.type === 'success'

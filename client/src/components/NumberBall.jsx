@@ -8,7 +8,7 @@ export function getBallClass(num) {
   return 'ball-red';
 }
 
-export default function NumberBall({ num, size = 'md', onClick, selected = false }) {
+export default function NumberBall({ num, size = 'md', onClick, selected = false, className = '' }) {
   const sizeClasses = {
     xs: 'w-6 h-6 text-xs',
     sm: 'w-7 h-7 text-xs',
@@ -23,9 +23,9 @@ export default function NumberBall({ num, size = 'md', onClick, selected = false
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`relative rounded-full flex items-center justify-center font-extrabold select-none transition-transform ${
-        onClick ? 'active:scale-90 hover:scale-105 cursor-pointer' : 'cursor-default'
-      } ${sizeClasses} ${getBallClass(num)} ${selected ? 'ring-2 ring-yellow-300 scale-105' : ''}`}
+      className={`relative rounded-full flex items-center justify-center font-extrabold select-none transition-transform duration-150 ${
+        onClick ? 'active:scale-90 hover:scale-110 cursor-pointer' : 'cursor-default'
+      } ${sizeClasses} ${getBallClass(num)} ${selected ? 'ring-2 ring-yellow-300 scale-105' : ''} ${className}`}
     >
       <span
         className={`rounded-full bg-white/90 text-gray-900 flex items-center justify-center shadow-inner ${innerRing}`}

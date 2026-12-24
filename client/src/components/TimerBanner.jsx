@@ -82,7 +82,14 @@ const TimerBanner = React.memo(function TimerBanner({ recentRounds, onOpenHowToP
 
             <div className="mt-3 flex items-center gap-1.5">
               {lastFive.length > 0 ? (
-                lastFive.map((rnd) => <NumberBall key={rnd.period_id} num={rnd.winning_number} size="sm" />)
+                lastFive.map((rnd, idx) => (
+                  <NumberBall
+                    key={rnd.period_id}
+                    num={rnd.winning_number}
+                    size="sm"
+                    className={idx === 0 ? 'animate-ball-pop' : ''}
+                  />
+                ))
               ) : (
                 [0, 1, 2, 3, 4].map((i) => (
                   <span key={i} className="h-7 w-7 rounded-full bg-white/10 animate-pulse" />
@@ -104,10 +111,16 @@ const TimerBanner = React.memo(function TimerBanner({ recentRounds, onOpenHowToP
                 {mins[1]}
               </span>
               <span className={`px-0.5 text-base font-extrabold ${isUrgent ? 'text-red-400' : 'text-emerald-400'}`}>:</span>
-              <span className={`flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold ${isUrgent ? 'text-red-400' : 'text-white'}`}>
+              <span
+                key={`s0-${secs[0]}`}
+                className={`flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold animate-digit-flip ${isUrgent ? 'text-red-400' : 'text-white'}`}
+              >
                 {secs[0]}
               </span>
-              <span className={`flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold ${isUrgent ? 'text-red-400' : 'text-white'}`}>
+              <span
+                key={`s1-${secs[1]}`}
+                className={`flex h-8 w-6 items-center justify-center rounded bg-[#121316] text-base font-extrabold animate-digit-flip ${isUrgent ? 'text-red-400' : 'text-white'}`}
+              >
                 {secs[1]}
               </span>
             </div>
