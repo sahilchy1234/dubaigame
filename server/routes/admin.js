@@ -1,5 +1,5 @@
 import express from 'express';
-import db, { getAppSetting, grantReferralDepositBonusIfEligible, runAtomic, setAppSetting } from '../db.js';
+import db, { getAppSetting, getWallet, grantReferralDepositBonusIfEligible, runAtomic, setAppSetting } from '../db.js';
 import { ROOMS, calculatePayout } from '../gameEngine.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
@@ -136,9 +136,10 @@ export function createAdminRouter(engine, rouletteEngine) {
       .all()
       .map(enrichTransactionPayout);
 
-    const usersList = db
+    const usersListRaw = db
       .prepare(
-        `SELECT u.id, u.username, u.contact, u.role, u.created_at, w.balance, w.locked_balance, w.updated_at,
+        `SELECT u.id, u.username, u.contact, u.role, u.created_at, COALESCE(u.extra_wager_paise, 0) AS extra_wager_paise,
+          w.balance, w.locked_balance, w.updated_at,
           COALESCE((SELECT SUM(amount) FROM transactions WHERE user_id = u.id AND type = 'deposit' AND status = 'completed' AND method NOT IN ('checkin','sandbox','vip_levelup','vip_monthly','vip_rebate','referral')), 0) AS total_deposited,
           COALESCE((SELECT SUM(amount) FROM transactions WHERE user_id = u.id AND type = 'bet'), 0) AS total_wagered
          FROM users u
@@ -146,6 +147,16 @@ export function createAdminRouter(engine, rouletteEngine) {
          ORDER BY w.balance DESC, u.id ASC`
       )
       .all();
+
+    const usersList = usersListRaw.map((u) => {
+      const requiredWager = Math.max(0, (u.total_deposited || 0) + (u.extra_wager_paise || 0));
+      const remainingWager = Math.max(0, requiredWager - (u.total_wagered || 0));
+      return {
+        ...u,
+        required_wager: requiredWager,
+        remaining_wager: remainingWager,
+      };
+    });
 
     const miniAgg = db
       .prepare(
@@ -455,6 +466,53 @@ export function createAdminRouter(engine, rouletteEngine) {
       }
       throw err;
     }
+  });
+
+  router.post('/wager-adjust', (req, res) => {
+    const { username, action = 'add', amountInRupees } = req.body || {};
+    if (!username || !['add', 'clear'].includes(action)) {
+      return res.status(400).json({ error: 'Username and valid action (add/clear) are required' });
+    }
+
+    const rupees = Number(amountInRupees);
+    if (action === 'add' && (!Number.isFinite(rupees) || rupees < 1 || rupees > 10000000)) {
+      return res.status(400).json({ error: 'Wager amount must be between ₹1 and ₹1,00,00,000' });
+    }
+
+    const cleanUser = String(username).trim().toLowerCase();
+    const target = db.prepare('SELECT id, username, COALESCE(extra_wager_paise, 0) AS extra_wager_paise FROM users WHERE username = ?').get(cleanUser);
+    if (!target) {
+      return res.status(404).json({ error: 'Player not found' });
+    }
+
+    const updatedWallet = runAtomic(() => {
+      const realDepositedPaise = db
+        .prepare(
+          `SELECT COALESCE(SUM(amount), 0) AS total
+           FROM transactions
+           WHERE user_id = ? AND type = 'deposit' AND status = 'completed'
+             AND method NOT IN ('checkin', 'sandbox', 'vip_levelup', 'vip_monthly', 'vip_rebate', 'referral')`
+        )
+        .get(target.id).total;
+
+      const totalWageredPaise = db
+        .prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE user_id = ? AND type = 'bet'")
+        .get(target.id).total;
+
+      let nextExtraPaise = 0;
+      if (action === 'add') {
+        const addPaise = Math.round(rupees * 100);
+        const baseExtra = Math.max(Number(target.extra_wager_paise || 0), totalWageredPaise - realDepositedPaise);
+        nextExtraPaise = baseExtra + addPaise;
+      } else {
+        nextExtraPaise = Math.min(0, totalWageredPaise - realDepositedPaise);
+      }
+
+      db.prepare('UPDATE users SET extra_wager_paise = ? WHERE id = ?').run(nextExtraPaise, target.id);
+      return getWallet(target.id);
+    });
+
+    res.json({ username: target.username, wallet: updatedWallet });
   });
 
   router.get('/pending', (req, res) => {

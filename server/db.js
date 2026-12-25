@@ -211,7 +211,7 @@ export function initDb() {
     CREATE INDEX IF NOT EXISTS idx_roulette_bets_round ON roulette_bets(round_id, status);
   `);
 
-  // Safe migrations for referral_code, referred_by, and bonus_spins on existing users table
+  // Safe migrations for referral_code, referred_by, bonus_spins, and extra_wager_paise on existing users table
   const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!userCols.includes('referral_code')) {
     db.exec('ALTER TABLE users ADD COLUMN referral_code TEXT');
@@ -221,6 +221,9 @@ export function initDb() {
   }
   if (!userCols.includes('bonus_spins')) {
     db.exec('ALTER TABLE users ADD COLUMN bonus_spins INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!userCols.includes('extra_wager_paise')) {
+    db.exec('ALTER TABLE users ADD COLUMN extra_wager_paise INTEGER NOT NULL DEFAULT 0');
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_referral_code ON users(referral_code)');
 
@@ -316,7 +319,7 @@ export function grantReferralDepositBonusIfEligible(userId, now = Date.now()) {
 export function getWallet(userId) {
   const wallet = db.prepare('SELECT user_id, balance, locked_balance, updated_at FROM wallets WHERE user_id = ?').get(userId);
   if (!wallet) return null;
-  const user = db.prepare('SELECT role FROM users WHERE id = ?').get(userId);
+  const user = db.prepare('SELECT role, extra_wager_paise FROM users WHERE id = ?').get(userId);
   const realDepositedPaise = db
     .prepare(
       `SELECT COALESCE(SUM(amount), 0) AS total
@@ -330,12 +333,16 @@ export function getWallet(userId) {
     .prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE user_id = ? AND type = 'bet'")
     .get(userId).total;
 
-  const remainingWagerPaise = Math.max(0, realDepositedPaise - totalWageredPaise);
+  const extraWagerPaise = Number(user?.extra_wager_paise || 0);
+  const requiredWagerPaise = Math.max(0, realDepositedPaise + extraWagerPaise);
+  const remainingWagerPaise = Math.max(0, requiredWagerPaise - totalWageredPaise);
   const canWithdraw = user?.role === 'admin' || (totalWageredPaise > 0 && remainingWagerPaise === 0);
 
   return {
     ...wallet,
     real_deposited: realDepositedPaise,
+    extra_wager: extraWagerPaise,
+    required_wager: requiredWagerPaise,
     total_wagered: totalWageredPaise,
     remaining_wager: remainingWagerPaise,
     can_play: user?.role === 'admin' || realDepositedPaise >= 99900,

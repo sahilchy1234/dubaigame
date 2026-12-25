@@ -34,6 +34,8 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
   const [adjustAction, setAdjustAction] = useState('credit');
   const [adjustAmount, setAdjustAmount] = useState(500);
   const [adjustNote, setAdjustNote] = useState('');
+  const [wagerUser, setWagerUser] = useState('');
+  const [wagerAmount, setWagerAmount] = useState(500);
   const [userSearch, setUserSearch] = useState('');
   const [betHistoryUser, setBetHistoryUser] = useState(null);
   const [betHistoryRoom, setBetHistoryRoom] = useState('all');
@@ -45,6 +47,7 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
   const [grantSpinsCount, setGrantSpinsCount] = useState(1);
   const [copiedTxId, setCopiedTxId] = useState(null);
   const betHistoryRef = React.useRef(null);
+  const wagerFormRef = React.useRef(null);
   const reqSeqRef = React.useRef(0);
 
   const loadOverview = useCallback(async () => {
@@ -214,6 +217,37 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
       setAdjustNote('');
       await loadOverview();
       refreshWallet();
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleWagerAdjust = async (action = 'add') => {
+    const targetUser = wagerUser || data?.users?.[0]?.username;
+    if (!targetUser) return;
+    setBusy(true);
+    try {
+      const res = await apiFetch('/api/admin/wager-adjust', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: targetUser,
+          action,
+          amountInRupees: Number(wagerAmount),
+        }),
+      });
+      playTone('click', soundEnabled);
+      if (action === 'add') {
+        notify(
+          `Added ₹${Number(wagerAmount).toLocaleString('en-IN')} wager requirement to @${targetUser} (Remaining: ${formatRupees(res.wallet?.remaining_wager || 0)})`,
+          'success'
+        );
+      } else {
+        notify(`Cleared withdrawal wager requirement for @${targetUser}`, 'success');
+      }
+      await loadOverview();
+      await refreshWallet();
     } catch (err) {
       notify(err.message, 'error');
     } finally {
@@ -806,6 +840,11 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
                             <p className="mt-0.5 text-[10px] text-gray-400 tabular-nums">
                               Deposited: {formatRupees(u.total_deposited || 0)} • Wagered:{' '}
                               {formatRupees(u.total_wagered || 0)}
+                              {(u.remaining_wager || 0) > 0 && (
+                                <span className="ml-1.5 font-bold text-amber-300">
+                                  • Need to bet: {formatRupees(u.remaining_wager)}
+                                </span>
+                              )}
                             </p>
                           </div>
 
@@ -831,6 +870,22 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
                                 }`}
                               >
                                 <RiHistoryLine className="h-3 w-3" /> Bets
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setWagerUser(u.username);
+                                  setTimeout(() => {
+                                    wagerFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                  }, 40);
+                                }}
+                                className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                                  wagerUser === u.username
+                                    ? 'bg-amber-500 text-gray-950'
+                                    : 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                                }`}
+                              >
+                                + Wager
                               </button>
                               <button
                                 type="button"
@@ -1226,6 +1281,96 @@ export default function AdminPage({ onOpenAuth, onBackToGame }) {
                     </div>
                   )}
                 </div>
+
+                {/* Withdrawal Wager Requirement Control (Need to Bet Before Withdrawal) */}
+                <form
+                  ref={wagerFormRef}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleWagerAdjust('add');
+                  }}
+                  className="rounded-xl bg-[#1b1d22] border border-amber-500/20 p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-bold text-white">Withdrawal Wager Control (Need to Bet Before Withdrawal)</h3>
+                      <p className="text-[10px] text-gray-400">
+                        Add extra betting requirement before a player can withdraw.
+                      </p>
+                    </div>
+                    {(() => {
+                      const activeWagerTarget = usersList.find(
+                        (u) => u.username === (wagerUser || usersList[0]?.username)
+                      );
+                      if (!activeWagerTarget) return null;
+                      return (
+                        <span className="rounded-md bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300 tabular-nums">
+                          Need to bet: {formatRupees(activeWagerTarget.remaining_wager || 0)}
+                        </span>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select
+                      value={wagerUser || usersList[0]?.username || ''}
+                      onChange={(e) => setWagerUser(e.target.value)}
+                      className="rounded-lg bg-[#121316] px-3 py-2 text-xs font-semibold text-white outline-none"
+                    >
+                      {usersList.map((u) => (
+                        <option key={u.id} value={u.username}>
+                          @{u.username} (Need to bet: {formatRupees(u.remaining_wager || 0)})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10000000}
+                      value={wagerAmount}
+                      onChange={(e) => setWagerAmount(e.target.value)}
+                      placeholder="Add wager ₹"
+                      className="rounded-lg bg-[#121316] px-3 py-2 text-xs font-bold text-white outline-none tabular-nums"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {[500, 1000, 2000, 5000].map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setWagerAmount(amt)}
+                          className={`rounded-md px-2.5 py-1 text-[11px] font-bold tabular-nums ${
+                            Number(wagerAmount) === amt
+                              ? 'bg-amber-500 text-gray-950'
+                              : 'bg-[#121316] text-gray-300 hover:bg-[#262930]'
+                          }`}
+                        >
+                          ₹{amt.toLocaleString('en-IN')}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleWagerAdjust('clear')}
+                        className="rounded-lg bg-[#262930] px-3 py-2 text-xs font-bold text-gray-200 hover:bg-[#32363f]"
+                      >
+                        Clear Wager
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-extrabold text-gray-950 hover:bg-amber-400"
+                      >
+                        + Add Wager
+                      </button>
+                    </div>
+                  </div>
+                </form>
 
                 {/* Direct Admin Wallet Credit / Debit */}
                 <form onSubmit={handleWalletAdjust} className="rounded-xl bg-[#1b1d22] p-4 space-y-3">

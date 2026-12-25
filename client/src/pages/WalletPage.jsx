@@ -158,9 +158,10 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
   const maxRupees = Math.floor((wallet?.balance || 0) / 100);
   const filteredAccounts = accounts.filter((a) => a.method === methodTab);
   const recentWithdrawals = txs.filter((t) => t.type === 'withdraw').slice(0, 5);
+  const wagerRequired = wallet?.required_wager ?? wallet?.real_deposited ?? 0;
   const wagerPct =
-    (wallet?.real_deposited || 0) > 0
-      ? Math.min(100, Math.round(((wallet?.total_wagered || 0) / wallet.real_deposited) * 100))
+    wagerRequired > 0
+      ? Math.min(100, Math.round(((wallet?.total_wagered || 0) / wagerRequired) * 100))
       : wallet?.can_withdraw
       ? 100
       : 0;
@@ -425,9 +426,9 @@ export default function WalletPage({ onOpenDeposit, onOpenAuth, onPlayNow }) {
                   <div className="h-full bg-amber-400 transition-all" style={{ width: `${Math.max(4, wagerPct)}%` }} />
                 </div>
                 <p className="text-[11px] text-amber-200 tabular-nums">
-                  {wallet.total_wagered === 0
+                  {wallet.total_wagered === 0 && (wallet.remaining_wager || 0) === 0
                     ? 'Place at least one bet in WinGo before requesting a withdrawal.'
-                    : `Bet ${formatRupees(wallet.remaining_wager || 0)} more (${formatRupees(wallet.total_wagered || 0)} / ${formatRupees(wallet.real_deposited || 0)})`}
+                    : `Bet ${formatRupees(wallet.remaining_wager || 0)} more (${formatRupees(wallet.total_wagered || 0)} / ${formatRupees(wagerRequired)})`}
                 </p>
               </div>
             )}
