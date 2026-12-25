@@ -65,7 +65,6 @@ function GameShell() {
     soundEnabled,
     setSoundEnabled,
     toasts,
-    notify,
     dismissToast,
     lastSettled,
     authReady,
@@ -324,19 +323,12 @@ function GameShell() {
 
     if (lastSettled.room === activeRoom) {
       fetchRoomData();
-      if (!isAffected && page === 'game') {
-        const colorName = (lastSettled.color || '').replace('_', '+').toUpperCase();
-        notify(
-          `WinGo ${lastSettled.room} Result: #${lastSettled.winning_number} • ${String(lastSettled.size).toUpperCase()} (${colorName})`,
-          'info'
-        );
-      }
     }
 
     if (isAffected) {
       checkAndPopupRound(lastSettled.room, lastSettled.period_id, lastSettled);
     }
-  }, [lastSettled, activeRoom, user?.id, page, notify, fetchRoomData, checkAndPopupRound]);
+  }, [lastSettled, activeRoom, user?.id, fetchRoomData, checkAndPopupRound]);
 
   // Fallback across all rooms: if any room rolls over (e.g. missed WS round_settled or HTTP poll), check watched & active rounds
   useEffect(() => {

@@ -31,11 +31,11 @@ import { playTone } from '../utils/sound';
 
 const VIP_TIERS = [
   { level: 0, name: 'Explorer', min: 0 },
-  { level: 1, name: 'Bronze', min: 50000 },
-  { level: 2, name: 'Silver', min: 200000 },
-  { level: 3, name: 'Gold', min: 500000 },
-  { level: 4, name: 'Platinum', min: 1500000 },
-  { level: 5, name: 'Diamond', min: 5000000 },
+  { level: 1, name: 'Bronze', min: 1500000 },
+  { level: 2, name: 'Silver', min: 7500000 },
+  { level: 3, name: 'Gold', min: 25000000 },
+  { level: 4, name: 'Platinum', min: 100000000 },
+  { level: 5, name: 'Diamond', min: 350000000 },
 ];
 
 function getVipInfo(wagerPaise) {

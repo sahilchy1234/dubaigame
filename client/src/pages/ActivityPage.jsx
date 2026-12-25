@@ -31,12 +31,12 @@ const TIER_STYLES = {
 };
 
 const DEFAULT_TIERS = [
-  { level: 0, name: 'Explorer', badge: 'VIP 0', wagerPaise: 0, levelUpPaise: 0, monthlyPaise: 0, rebateRate: 0.001, withdrawLimit: '₹25K/day', payoutSpeed: 'Standard', unlocked: true, levelUpClaimed: false, canClaimLevelUp: false },
-  { level: 1, name: 'Bronze', badge: 'VIP 1', wagerPaise: 50000, levelUpPaise: 5000, monthlyPaise: 2500, rebateRate: 0.0015, withdrawLimit: '₹50K/day', payoutSpeed: 'Fast', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
-  { level: 2, name: 'Silver', badge: 'VIP 2', wagerPaise: 200000, levelUpPaise: 15000, monthlyPaise: 8000, rebateRate: 0.0025, withdrawLimit: '₹1L/day', payoutSpeed: 'Priority', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
-  { level: 3, name: 'Gold', badge: 'VIP 3', wagerPaise: 500000, levelUpPaise: 40000, monthlyPaise: 20000, rebateRate: 0.004, withdrawLimit: '₹2L/day', payoutSpeed: 'Express', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
-  { level: 4, name: 'Platinum', badge: 'VIP 4', wagerPaise: 1500000, levelUpPaise: 100000, monthlyPaise: 50000, rebateRate: 0.006, withdrawLimit: '₹5L/day', payoutSpeed: 'VIP Queue', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
-  { level: 5, name: 'Dubai Diamond', badge: 'VIP 5', wagerPaise: 5000000, levelUpPaise: 300000, monthlyPaise: 150000, rebateRate: 0.01, withdrawLimit: 'Unlimited', payoutSpeed: 'Instant', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
+  { level: 0, name: 'Explorer', badge: 'VIP 0', wagerPaise: 0, levelUpPaise: 0, monthlyPaise: 0, rebateRate: 0, withdrawLimit: '₹25K/day', payoutSpeed: 'Standard', unlocked: true, levelUpClaimed: false, canClaimLevelUp: false },
+  { level: 1, name: 'Bronze', badge: 'VIP 1', wagerPaise: 1500000, levelUpPaise: 5000, monthlyPaise: 2500, rebateRate: 0.001, withdrawLimit: '₹50K/day', payoutSpeed: 'Fast', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
+  { level: 2, name: 'Silver', badge: 'VIP 2', wagerPaise: 7500000, levelUpPaise: 15000, monthlyPaise: 8000, rebateRate: 0.002, withdrawLimit: '₹1L/day', payoutSpeed: 'Priority', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
+  { level: 3, name: 'Gold', badge: 'VIP 3', wagerPaise: 25000000, levelUpPaise: 40000, monthlyPaise: 20000, rebateRate: 0.0035, withdrawLimit: '₹2L/day', payoutSpeed: 'Express', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
+  { level: 4, name: 'Platinum', badge: 'VIP 4', wagerPaise: 100000000, levelUpPaise: 100000, monthlyPaise: 50000, rebateRate: 0.0055, withdrawLimit: '₹5L/day', payoutSpeed: 'VIP Queue', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
+  { level: 5, name: 'Dubai Diamond', badge: 'VIP 5', wagerPaise: 350000000, levelUpPaise: 300000, monthlyPaise: 150000, rebateRate: 0.01, withdrawLimit: 'Unlimited', payoutSpeed: 'Instant', unlocked: false, levelUpClaimed: false, canClaimLevelUp: false },
 ];
 
 const DEFAULT_STREAK = [2500, 3500, 5000, 6500, 8000, 10000, 15000];
@@ -387,6 +387,11 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                     <span className="font-bold text-purple-300 tabular-nums">
                       {formatRupees(currentTier.monthlyPaise)}/mo
                     </span>
+                    {currentTier.monthlyPaise > 0 && !vip?.monthly?.claimedThisMonth && (vip?.monthly?.monthlyWageredPaise || 0) < (vip?.monthly?.minWagerPaise || 250000) && (
+                      <span className="block text-[10px] text-amber-300 tabular-nums">
+                        This month: {formatRupees(vip?.monthly?.monthlyWageredPaise || 0)} / {formatRupees(vip?.monthly?.minWagerPaise || 250000)} required
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -410,9 +415,13 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                 >
                   {busyAction === 'monthly' ? '...' : 'Claim'}
                 </button>
-              ) : (
+              ) : currentTier.level === 0 ? (
                 <span className="rounded-lg bg-[#262930] px-3 py-1.5 text-[11px] font-bold text-gray-400">
                   VIP 1+
+                </span>
+              ) : (
+                <span className="rounded-lg bg-[#262930] px-3 py-1.5 text-[11px] font-bold text-amber-300">
+                  Need ₹2.5K/mo
                 </span>
               )}
             </div>
@@ -426,10 +435,17 @@ export default function ActivityPage({ onOpenAuth, onNavigate }) {
                 <div>
                   <p className="text-xs font-bold text-white">Instant Betting Rebate</p>
                   <p className="text-[11px] text-gray-400 tabular-nums">
-                    Today wagered: {formatRupees(vip?.rebate?.todayWageredPaise || 0)} • Ready:{' '}
-                    <span className="font-bold text-emerald-400">
-                      {formatRupees(vip?.rebate?.availablePaise || 0)}
-                    </span>
+                    {currentTier.rebateRate <= 0 ? (
+                      'Reach VIP 1 (₹15,000 wagered) to unlock cashback'
+                    ) : (
+                      <>
+                        Today wagered: {formatRupees(vip?.rebate?.todayWageredPaise || 0)} • Ready:{' '}
+                        <span className="font-bold text-emerald-400">
+                          {formatRupees(vip?.rebate?.availablePaise || 0)}
+                        </span>{' '}
+                        <span className="text-[10px] text-gray-500">(Min ₹10)</span>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>

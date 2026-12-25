@@ -53,13 +53,16 @@ router.get('/stats', (req, res) => {
 });
 
 export const VIP_TIERS = [
-  { level: 0, name: 'Explorer', badge: 'VIP 0', wagerPaise: 0, levelUpPaise: 0, monthlyPaise: 0, rebateRate: 0.001, withdrawLimit: '₹25K/day', payoutSpeed: 'Standard' },
-  { level: 1, name: 'Bronze', badge: 'VIP 1', wagerPaise: 50000, levelUpPaise: 5000, monthlyPaise: 2500, rebateRate: 0.0015, withdrawLimit: '₹50K/day', payoutSpeed: 'Fast' },
-  { level: 2, name: 'Silver', badge: 'VIP 2', wagerPaise: 200000, levelUpPaise: 15000, monthlyPaise: 8000, rebateRate: 0.0025, withdrawLimit: '₹1L/day', payoutSpeed: 'Priority' },
-  { level: 3, name: 'Gold', badge: 'VIP 3', wagerPaise: 500000, levelUpPaise: 40000, monthlyPaise: 20000, rebateRate: 0.004, withdrawLimit: '₹2L/day', payoutSpeed: 'Express' },
-  { level: 4, name: 'Platinum', badge: 'VIP 4', wagerPaise: 1500000, levelUpPaise: 100000, monthlyPaise: 50000, rebateRate: 0.006, withdrawLimit: '₹5L/day', payoutSpeed: 'VIP Queue' },
-  { level: 5, name: 'Dubai Diamond', badge: 'VIP 5', wagerPaise: 5000000, levelUpPaise: 300000, monthlyPaise: 150000, rebateRate: 0.01, withdrawLimit: 'Unlimited', payoutSpeed: 'Instant' },
+  { level: 0, name: 'Explorer', badge: 'VIP 0', wagerPaise: 0, levelUpPaise: 0, monthlyPaise: 0, rebateRate: 0, withdrawLimit: '₹25K/day', payoutSpeed: 'Standard' },
+  { level: 1, name: 'Bronze', badge: 'VIP 1', wagerPaise: 1500000, levelUpPaise: 5000, monthlyPaise: 2500, rebateRate: 0.001, withdrawLimit: '₹50K/day', payoutSpeed: 'Fast' },
+  { level: 2, name: 'Silver', badge: 'VIP 2', wagerPaise: 7500000, levelUpPaise: 15000, monthlyPaise: 8000, rebateRate: 0.002, withdrawLimit: '₹1L/day', payoutSpeed: 'Priority' },
+  { level: 3, name: 'Gold', badge: 'VIP 3', wagerPaise: 25000000, levelUpPaise: 40000, monthlyPaise: 20000, rebateRate: 0.0035, withdrawLimit: '₹2L/day', payoutSpeed: 'Express' },
+  { level: 4, name: 'Platinum', badge: 'VIP 4', wagerPaise: 100000000, levelUpPaise: 100000, monthlyPaise: 50000, rebateRate: 0.0055, withdrawLimit: '₹5L/day', payoutSpeed: 'VIP Queue' },
+  { level: 5, name: 'Dubai Diamond', badge: 'VIP 5', wagerPaise: 350000000, levelUpPaise: 300000, monthlyPaise: 150000, rebateRate: 0.01, withdrawLimit: 'Unlimited', payoutSpeed: 'Instant' },
 ];
+
+const MONTHLY_SALARY_MIN_WAGER_PAISE = 250000; // ₹2,500 wagered in current month required
+const MIN_REBATE_CLAIM_PAISE = 1000; // ₹10.00 minimum rebate claim
 
 const STREAK_REWARDS_PAISE = [2500, 3500, 5000, 6500, 8000, 10000, 15000];
 
@@ -67,6 +70,10 @@ function getMonthKey(date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
   return `${y}-${m}`;
+}
+
+function getMonthStartTs(date = new Date()) {
+  return new Date(date.getFullYear(), date.getMonth(), 1).getTime();
 }
 
 function getTodayStartTs() {
@@ -109,6 +116,10 @@ function computeVipSnapshot(uid) {
 
   // Monthly salary
   const monthKey = getMonthKey();
+  const monthStart = getMonthStartTs();
+  const monthlyWageredPaise = db
+    .prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE user_id = ? AND type = 'bet' AND created_at >= ?")
+    .get(uid, monthStart).total;
   const monthlyRef = `VIP-MON-${uid}-${monthKey}`;
   const claimedThisMonth = Boolean(
     db.prepare("SELECT id FROM transactions WHERE user_id = ? AND method = 'vip_monthly' AND reference_id = ? LIMIT 1").get(uid, monthlyRef)
@@ -157,7 +168,9 @@ function computeVipSnapshot(uid) {
       monthKey,
       amountPaise: currentTier.monthlyPaise,
       claimedThisMonth,
-      canClaim: currentTier.monthlyPaise > 0 && !claimedThisMonth,
+      monthlyWageredPaise,
+      minWagerPaise: MONTHLY_SALARY_MIN_WAGER_PAISE,
+      canClaim: currentTier.monthlyPaise > 0 && !claimedThisMonth && monthlyWageredPaise >= MONTHLY_SALARY_MIN_WAGER_PAISE,
     },
     rebate: {
       ratePct: +(currentTier.rebateRate * 100).toFixed(2),
@@ -165,7 +178,8 @@ function computeVipSnapshot(uid) {
       earnedTodayPaise: earnedRebateTodayPaise,
       claimedTodayPaise: claimedRebateTodayPaise,
       availablePaise: availableRebatePaise,
-      canClaim: availableRebatePaise >= 100, // minimum ₹1.00
+      minClaimPaise: MIN_REBATE_CLAIM_PAISE,
+      canClaim: currentTier.rebateRate > 0 && availableRebatePaise >= MIN_REBATE_CLAIM_PAISE,
     },
     checkin: {
       checkedInToday,
@@ -246,6 +260,9 @@ router.post('/vip/claim-monthly', (req, res) => {
       if (snap.monthly.claimedThisMonth) {
         throw new Error('ALREADY_CLAIMED');
       }
+      if ((snap.monthly.monthlyWageredPaise || 0) < MONTHLY_SALARY_MIN_WAGER_PAISE) {
+        throw new Error('MONTHLY_WAGER_REQUIRED');
+      }
 
       const rewardPaise = snap.currentTier.monthlyPaise;
       db.prepare('UPDATE wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?').run(
@@ -263,8 +280,9 @@ router.post('/vip/claim-monthly', (req, res) => {
 
     res.json(result);
   } catch (err) {
-    if (err.message === 'NO_REWARD') return res.status(400).json({ error: 'Reach VIP 1 (₹500 wagered) to unlock monthly salary' });
+    if (err.message === 'NO_REWARD') return res.status(400).json({ error: 'Reach VIP 1 (₹15,000 wagered) to unlock monthly salary' });
     if (err.message === 'ALREADY_CLAIMED') return res.status(400).json({ error: 'Monthly salary already claimed this month' });
+    if (err.message === 'MONTHLY_WAGER_REQUIRED') return res.status(400).json({ error: 'Wager at least ₹2,500 this month to claim monthly VIP salary' });
     throw err;
   }
 });
@@ -276,8 +294,11 @@ router.post('/vip/claim-rebate', (req, res) => {
   try {
     const result = runAtomic(() => {
       const snap = computeVipSnapshot(uid);
+      if (snap.currentTier.rebateRate <= 0) {
+        throw new Error('VIP_REQUIRED');
+      }
       const rewardPaise = snap.rebate.availablePaise;
-      if (rewardPaise < 100) {
+      if (rewardPaise < MIN_REBATE_CLAIM_PAISE) {
         throw new Error('BELOW_MIN');
       }
 
@@ -297,7 +318,8 @@ router.post('/vip/claim-rebate', (req, res) => {
 
     res.json(result);
   } catch (err) {
-    if (err.message === 'BELOW_MIN') return res.status(400).json({ error: 'Minimum ₹1.00 rebate required to claim' });
+    if (err.message === 'VIP_REQUIRED') return res.status(400).json({ error: 'Reach VIP 1 (₹15,000 wagered) to unlock betting rebates' });
+    if (err.message === 'BELOW_MIN') return res.status(400).json({ error: 'Minimum ₹10.00 rebate required to claim' });
     throw err;
   }
 });
